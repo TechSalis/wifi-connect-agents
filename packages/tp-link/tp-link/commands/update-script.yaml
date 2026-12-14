@@ -1,0 +1,7 @@
+description: "Update WiFi Connect agent script on TP-Link router"
+steps:
+  - step: "Download latest script from WiFi Connect API"
+    endpoint: "/v1/router/script-version"
+  - step: "Apply updated script"
+    endpoint: "/cgi-bin/luci/admin/system/script-update"
+    method: "POST"

@@ -1,0 +1,23 @@
+description: "Discover Generic router capabilities via HTTP API"
+steps:
+  - command: "GET /api/v1/info"
+    description: "Get router model and firmware info"
+    method: GET
+    endpoint: "{{api_base_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+  - command: "GET /api/v1/clients"
+    description: "List connected clients"
+    method: GET
+    endpoint: "{{api_base_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+variables:
+  - name: api_base_url
+    type: string
+    required: true
+    description: "Router API base URL"
+  - name: api_token
+    type: string
+    required: true
+    description: "Router API bearer token"

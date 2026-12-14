@@ -1,0 +1,18 @@
+description: "Configure WiFi SSID or disable MikroTik wireless"
+steps:
+  - condition: "{{wlan_ssid}} == ''"
+    command: "/interface wireless disable wlan1"
+    description: "Disable MikroTik WiFi (separate APs used instead)"
+  - condition: "{{wlan_ssid}} != ''"
+    command: "/interface wireless set wlan1 ssid='{{wlan_ssid}}' hide-ssid=no disabled=no"
+    description: "Enable MikroTik WiFi with specified SSID"
+  - condition: "{{wlan_ssid}} != ''"
+    command: "/interface wireless security-profiles add name=wificonnect-open mode=dynamic-keys authentication-types=none"
+    description: "Create open security profile for captive portal"
+  - condition: "{{wlan_ssid}} != ''"
+    command: "/interface wireless set wlan1 security-profile=wificonnect-open"
+    description: "Apply open security profile to WiFi"
+variables:
+  - name: wlan_ssid
+    type: string
+    required: false

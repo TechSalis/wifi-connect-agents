@@ -1,0 +1,7 @@
+description: "Health check for TP-Link router"
+checks:
+  - check: "http_get"
+    url: "http://{{router_ip}}/cgi-bin/luci/admin/status/overview"
+    expected_status: 200
+  - check: "guest_interface_up"
+    endpoint: "/cgi-bin/luci/admin/network/interface/guest"

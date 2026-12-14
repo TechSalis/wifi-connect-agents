@@ -1,0 +1,14 @@
+description: "Lockout recovery for Ubiquiti UniFi"
+steps:
+  - command: "SSH into UniFi Controller and run: set-default"
+    description: "Reset controller to factory defaults"
+    method: manual
+    required: true
+  - command: "Re-adopt all UniFi devices"
+    description: "Re-adopt APs, switches, and gateways to the controller"
+    method: manual
+    required: true
+  - command: "Re-run WiFi Connect UniFi skill"
+    description: "Re-apply VLAN, SSID, captive portal, and agent config"
+    method: automated
+    required: true

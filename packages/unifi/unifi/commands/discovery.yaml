@@ -1,0 +1,34 @@
+description: "Discover Ubiquiti UniFi controller and sites"
+steps:
+  - command: "POST /api/auth/login"
+    description: "Authenticate to UniFi Controller"
+    method: POST
+    endpoint: "{{controller_url}}"
+    body:
+      username: "{{controller_username}}"
+      password: "{{controller_password}}"
+  - command: "GET /api/s/default/site/{{site_name}}"
+    description: "Get UniFi site details"
+    method: GET
+    endpoint: "{{controller_url}}"
+  - command: "GET /api/s/default/stat/device"
+    description: "List all UniFi devices"
+    method: GET
+    endpoint: "{{controller_url}}"
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "UniFi Controller base URL"
+  - name: controller_username
+    type: string
+    required: true
+    description: "UniFi Controller username"
+  - name: controller_password
+    type: string
+    required: true
+    description: "UniFi Controller password"
+  - name: site_name
+    type: string
+    required: true
+    description: "UniFi site name"

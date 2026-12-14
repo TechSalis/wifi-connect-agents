@@ -1,0 +1,16 @@
+description: "Configure firewall rules for management isolation and guest access"
+steps:
+  - command: "/ip firewall filter add chain=input action=accept protocol=tcp src-address={{mgmt_subnet}} dst-port=22,8728,8729 comment='MGMT: SSH/API'"
+    description: "Allow SSH/API from management subnet"
+  - command: "/ip firewall filter add chain=input action=accept protocol=tcp src-address={{mgmt_subnet}} dst-port=8291 comment='MGMT: WinBox'"
+    description: "Allow WinBox from management subnet"
+  - command: "/ip firewall filter add chain=input action=accept protocol=udp src-address={{mgmt_subnet}} dst-port=67 comment='MGMT: DHCP'"
+    description: "Allow DHCP from management subnet"
+  - command: "/ip firewall filter add chain=input action=drop comment='Drop all other input'"
+    description: "Drop all other management input"
+  - command: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade"
+    description: "NAT for WAN internet sharing"
+variables:
+  - name: mgmt_subnet
+    type: string
+    required: true

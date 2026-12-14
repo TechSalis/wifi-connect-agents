@@ -1,0 +1,23 @@
+description: "Post-flight validation for Ubiquiti UniFi setup"
+checks:
+  - name: "vlans_configured"
+    command: "GET /api/s/default/site/{{site_name}}/rest/vlan"
+    description: "Verify management and guest VLANs exist"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true
+  - name: "wlan_configured"
+    command: "GET /api/s/default/site/{{site_name}}/rest/wlanconf"
+    description: "Verify WiFi SSID is configured"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true
+  - name: "captive_portal_active"
+    command: "GET /api/s/default/site/{{site_name}}/rest/wlanconf/{{wlan_ssid}}"
+    description: "Verify captive portal is enabled on SSID"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true

@@ -1,0 +1,5 @@
+description: "Reboot MikroTik router"
+steps:
+  - command: "/system reboot"
+    description: "Reboot the MikroTik device"
+variables: []

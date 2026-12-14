@@ -1,0 +1,5 @@
+description: "Factory reset MikroTik router"
+steps:
+  - command: "/system reset-configuration no-defaults=yes skip-backup=yes"
+    description: "Reset MikroTik to factory defaults"
+variables: []

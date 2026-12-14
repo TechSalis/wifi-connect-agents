@@ -1,0 +1,10 @@
+description: "Deploy WiFi Connect agent script to TP-Link router"
+steps:
+  - step: "Upload bootstrap script"
+    endpoint: "/cgi-bin/luci/admin/system/flash"
+    method: "POST"
+    body: '{"script":"{{bootstrap_script}}"}'
+  - step: "Schedule agent check-in every 60 seconds"
+    endpoint: "/cgi-bin/luci/admin/system/cron"
+    method: "POST"
+    body: '{"command":"wificonnect-sync","interval":"60"}'

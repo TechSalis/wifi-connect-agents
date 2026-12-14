@@ -1,0 +1,10 @@
+description: "Lockout recovery for Generic router"
+steps:
+  - command: "Factory reset via router web UI or reset button"
+    description: "Reset router to factory defaults"
+    method: manual
+    required: true
+  - command: "Re-run WiFi Connect Generic skill"
+    description: "Re-apply captive portal and agent config via API"
+    method: automated
+    required: true

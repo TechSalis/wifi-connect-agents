@@ -1,0 +1,13 @@
+description: "Auto-detect MikroTik devices on the network"
+methods:
+  - method: "mac_oui"
+    oui_prefixes:
+      - "D0:EA:11"    # MikroTik RB951, RB2011, etc.
+      - "64:D1:54"    # MikroTik hAP, cAP, etc.
+      - "4C:5E:0C"    # MikroTik CRS, CCR, etc.
+  - method: "ssh_banner"
+    banner_pattern: "RouterOS"
+  - method: "dhcp_vendor_class"
+    vendor_class: "MikroTik"
+  - method: "winbox_mac_discovery"
+    description: "WinBox MAC discovery via Layer 2"

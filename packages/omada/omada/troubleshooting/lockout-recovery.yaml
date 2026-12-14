@@ -1,0 +1,14 @@
+description: "Lockout recovery for TP-Link Omada"
+steps:
+  - command: "Factory reset the Omada hardware controller"
+    description: "Reset controller to factory defaults"
+    method: manual
+    required: true
+  - command: "Re-adopt devices in Omada Controller"
+    description: "Re-adopt all APs and switches to the controller"
+    method: manual
+    required: true
+  - command: "Re-run WiFi Connect Omada skill"
+    description: "Re-apply VLAN, SSID, captive portal, and agent config"
+    method: automated
+    required: true

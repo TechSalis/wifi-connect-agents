@@ -1,0 +1,29 @@
+description: "Configure captive portal on Ubiquiti UniFi"
+steps:
+  - command: "POST /api/s/default/site/{{site_name}}/rest/wlanconf"
+    description: "Enable captive portal on SSID {{wlan_ssid}}"
+    method: PUT
+    endpoint: "{{controller_url}}"
+    body:
+      name: "{{wlan_ssid}}"
+      is_guest: true
+      guest_auth_method: "external"
+      captive_portal: true
+      external_portal_url: "{{captive_portal_url}}"
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "UniFi Controller base URL"
+  - name: site_name
+    type: string
+    required: true
+    description: "UniFi site name"
+  - name: wlan_ssid
+    type: string
+    required: true
+    description: "WiFi SSID name"
+  - name: captive_portal_url
+    type: string
+    required: true
+    description: "External captive portal URL"

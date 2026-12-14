@@ -1,0 +1,31 @@
+description: "Configure captive portal on TP-Link Omada"
+steps:
+  - command: "POST /api/v2/sites/{{site_id}}/captive-portal"
+    description: "Enable captive portal with external URL"
+    method: POST
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      enabled: true
+      type: "external"
+      url: "{{captive_portal_url}}"
+      splash_page: "default"
+      authentication: "simple"
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "Omada Controller base URL"
+  - name: site_id
+    type: string
+    required: true
+    description: "Omada site ID"
+  - name: api_token
+    type: string
+    required: true
+    description: "Omada API bearer token"
+  - name: captive_portal_url
+    type: string
+    required: true
+    description: "External captive portal URL"

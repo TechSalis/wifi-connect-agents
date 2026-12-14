@@ -1,0 +1,9 @@
+description: "Run health check on MikroTik router"
+steps:
+  - command: "/system health print"
+    description: "Print system health (voltage, temperature, CPU)"
+  - command: "/interface print stats-only"
+    description: "Print interface statistics"
+  - command: "/ip hotspot print"
+    description: "Print HotSpot server status"
+variables: []

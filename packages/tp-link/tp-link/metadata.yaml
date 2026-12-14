@@ -1,0 +1,88 @@
+name: TP-Link Standalone Setup
+vendor: tp-link
+version: 1.0.0
+router_type: tp-link
+description: 'Configures TP-Link standalone routers and APs for WiFi Connect: guest
+  network, captive portal, and agent deployment via web UI'
+management_method: api
+supports_ap: true
+supports_vlans: false
+supports_captive_portal: true
+credentials_required:
+- router_ip
+- admin_username
+- admin_password
+config_fields:
+- name: router_ip
+  label: Router LAN IP Address
+  type: text
+  required: true
+  placeholder: '192.168.0.1'
+  advanced: false
+- name: admin_username
+  label: Admin Username
+  type: text
+  required: true
+  placeholder: 'admin'
+  advanced: true
+- name: admin_password
+  label: Admin Password
+  type: password
+  required: true
+  advanced: true
+- name: guest_subnet
+  label: Guest Subnet
+  type: text
+  required: true
+  placeholder: '192.168.50.0/24'
+  advanced: true
+- name: captive_portal_url
+  label: Captive Portal URL
+  type: text
+  required: true
+  placeholder: 'https://portal.example.com'
+  advanced: true
+
+ai_agent_guidance:
+  first_boot:
+    description: "For initial TP-Link standalone router setup (guest network, captive portal)"
+    method: "web_ui_or_api"
+    steps:
+      - "Connect laptop to router LAN port"
+      - "Access router web UI at http://192.168.0.1"
+      - "Enable Guest Network with captive portal"
+      - "Set splash page URL to WiFi Connect customer portal"
+      - "Run bootstrap script via HTTP API or web UI"
+  bootstrap:
+    description: "For already configured TP-Link router"
+    method: "http_api"
+    steps:
+      - "Run bootstrap script via HTTP API"
+      - "Script registers router with WiFi Connect API"
+      - "Router begins checking in for commands and usage reporting"
+  check_in_interval: "30 seconds when active, skips when idle"
+
+commands:
+  discovery: commands/discovery.yaml
+  pre_flight: validation/pre-flight.yaml
+  setup_ssid: commands/setup-ssid.yaml
+  setup_captive_portal: commands/setup-captive-portal.yaml
+  deploy_agent: commands/deploy-agent.yaml
+  update_script: commands/update-script.yaml
+  health_check: commands/health-check.yaml
+  reboot_router: commands/reboot-router.yaml
+  factory_reset: commands/factory-reset.yaml
+  post_flight: validation/post-flight.yaml
+  troubleshoot_lockout: troubleshooting/lockout-recovery.yaml
+command_stages:
+  discovery: onboarding
+  pre_flight: onboarding
+  setup_ssid: configuration
+  setup_captive_portal: configuration
+  deploy_agent: onboarding
+  update_script: operations
+  health_check: operations
+  reboot_router: recovery
+  factory_reset: recovery
+  post_flight: onboarding
+  troubleshoot_lockout: recovery

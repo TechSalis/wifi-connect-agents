@@ -1,0 +1,22 @@
+description: "Update WiFi Connect agent configuration on generic router via HTTP API"
+methods:
+  - method: "http_api"
+    endpoint: "{{api_base_url}}/api/wificonnect/agent"
+    http_method: "PUT"
+    headers:
+      - name: Authorization
+        value: "Bearer {{api_token}}"
+    body: "{{agent_config_json}}"
+variables:
+  - name: api_base_url
+    type: string
+    required: true
+    description: "Router API base URL"
+  - name: api_token
+    type: string
+    required: true
+    description: "Router API authentication token"
+  - name: agent_config_json
+    type: string
+    required: true
+    description: "Updated agent configuration as JSON"

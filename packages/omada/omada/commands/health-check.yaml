@@ -1,0 +1,14 @@
+description: "Run health check on Omada device via Controller API"
+methods:
+  - method: "controller_api"
+    endpoint: "/api/v2/sites/{site_name}/devices/{mac}"
+    http_method: "GET"
+variables:
+  - name: site_name
+    type: string
+    required: true
+    description: "Omada site name"
+  - name: device_mac
+    type: string
+    required: true
+    description: "MAC address of the device"

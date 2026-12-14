@@ -1,0 +1,12 @@
+description: "Update WiFi Connect agent script on MikroTik"
+steps:
+  - command: "/system script remove wifi-connect-agent"
+    description: "Remove existing agent script if present"
+    on_error: ignore
+  - command: "/system script add name=wifi-connect-agent source={{agent_script_source}}"
+    description: "Add updated agent script to router"
+variables:
+  - name: agent_script_source
+    type: string
+    required: true
+    description: "Full RouterOS agent script source code"

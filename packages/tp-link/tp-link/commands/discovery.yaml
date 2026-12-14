@@ -1,0 +1,8 @@
+description: "Auto-detect TP-Link devices on the local network"
+methods:
+  - method: "http_banner"
+    banner_pattern: "TP-Link"
+  - method: "dhcp_vendor_class"
+    vendor_class: "TP-Link"
+  - method: "mdns"
+    service: "_tl-ap._tcp.local"

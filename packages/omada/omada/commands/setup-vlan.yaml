@@ -1,0 +1,46 @@
+description: "Configure VLANs on TP-Link Omada"
+steps:
+  - command: "POST /api/v2/sites/{{site_id}}/vlans"
+    description: "Create management VLAN {{mgmt_vlan}}"
+    method: POST
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      name: "Management VLAN {{mgmt_vlan}}"
+      vlan_id: {{mgmt_vlan}}
+      description: "WiFi Connect management network"
+  - command: "POST /api/v2/sites/{{site_id}}/vlans"
+    description: "Create guest VLAN {{guest_vlan}}"
+    method: POST
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      name: "Guest VLAN {{guest_vlan}}"
+      vlan_id: {{guest_vlan}}
+      description: "WiFi Connect guest network"
+    on_error: ignore
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "Omada Controller base URL"
+  - name: site_id
+    type: string
+    required: true
+    description: "Omada site ID"
+  - name: api_token
+    type: string
+    required: true
+    description: "Omada API bearer token"
+  - name: mgmt_vlan
+    type: number
+    required: true
+    description: "Management VLAN ID"
+    default: 10
+  - name: guest_vlan
+    type: number
+    required: true
+    description: "Guest VLAN ID"
+    default: 20

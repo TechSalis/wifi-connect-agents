@@ -1,0 +1,29 @@
+{
+  "name": "@wificonnect/cli",
+  "version": "1.0.0",
+  "description": "WiFi Connect CLI - AI agent companion for router setup and management",
+  "main": "dist/index.js",
+  "bin": {
+    "wifi-connect-agent": "dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@wificonnect/contracts": "file:../../../main/packages/contracts",
+    "node-ssh": "^13.0.0",
+    "zod": "^3.22.0",
+    "chalk": "^5.3.0",
+    "inquirer": "^9.2.0",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/inquirer": "^9.0.0",
+    "@types/js-yaml": "^4.0.0",
+    "typescript": "^5.0.0",
+    "tsx": "^4.0.0"
+  }
+}

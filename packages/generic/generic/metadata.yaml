@@ -1,0 +1,80 @@
+name: Generic HTTP Router Setup
+vendor: generic
+version: 1.0.0
+router_type: generic
+description: 'Configures any router with an HTTP API for WiFi Connect: client management,
+  captive portal, and usage reporting via REST endpoints'
+management_method: http
+supports_ap: false
+supports_vlans: false
+supports_captive_portal: false
+credentials_required:
+- api_base_url
+- api_token
+config_fields:
+- name: api_base_url
+  label: API Base URL
+  type: text
+  required: true
+  placeholder: 'https://router.example.com/api'
+- name: api_token
+  label: API Token
+  type: password
+  required: true
+- name: router_ip
+  label: Router LAN IP Address
+  type: text
+  required: true
+  placeholder: '192.168.1.1'
+  advanced: false
+- name: guest_subnet
+  label: Guest Subnet
+  type: text
+  required: true
+  placeholder: '192.168.50.0/24'
+  advanced: true
+- name: captive_portal_url
+  label: Captive Portal URL
+  type: text
+  required: true
+  placeholder: 'https://portal.example.com'
+  advanced: true
+
+ai_agent_guidance:
+  first_boot:
+    description: "For initial generic HTTP router setup (SSID discovery, registration, agent install)"
+    method: "http_api"
+    steps:
+      - "Ensure the machine running the script can reach the router's HTTP API"
+      - "Set ROUTER_API and ROUTER_TOKEN environment variables"
+      - "Run the first-boot script: bash wifi-connect-generic-firstboot.sh"
+      - "Script discovers SSIDs, registers router, downloads and starts the agent"
+  bootstrap:
+    description: "For already configured generic HTTP router"
+    method: "http_api"
+    steps:
+      - "Run bootstrap script via bash on any host with curl and python3"
+      - "Script registers router with WiFi Connect API"
+      - "Agent starts as background process"
+  check_in_interval: "60 seconds (configurable)"
+
+commands:
+  discovery: commands/discovery.yaml
+  pre_flight: validation/pre-flight.yaml
+  deploy_agent: commands/deploy-agent.yaml
+  reboot_router: commands/reboot-router.yaml
+  update_script: commands/update-script.yaml
+  health_check: commands/health-check.yaml
+  factory_reset: commands/factory-reset.yaml
+  post_flight: validation/post-flight.yaml
+  troubleshoot_lockout: troubleshooting/lockout-recovery.yaml
+command_stages:
+  discovery: onboarding
+  pre_flight: onboarding
+  deploy_agent: onboarding
+  reboot_router: recovery
+  update_script: operations
+  health_check: operations
+  factory_reset: recovery
+  post_flight: onboarding
+  troubleshoot_lockout: recovery

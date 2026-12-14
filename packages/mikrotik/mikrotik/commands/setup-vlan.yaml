@@ -1,0 +1,25 @@
+description: "Configure VLANs on MikroTik bridge for management and guest networks"
+steps:
+  - command: "/interface bridge add name=bridge"
+    description: "Create bridge interface"
+  - command: "/interface bridge port add bridge=bridge interface=ether2"
+    description: "Add ether2 to bridge (guest AP)"
+  - command: "/interface bridge port add bridge=bridge interface=ether3"
+    description: "Add ether3 to bridge (guest AP)"
+  - command: "/interface bridge port add bridge=bridge interface=ether4"
+    description: "Add ether4 to bridge (guest AP)"
+  - command: "/interface bridge port add bridge=bridge interface=ether5 pvid={{guest_vlan}}"
+    description: "Add ether5 to bridge as trunk (guest VLAN untagged)"
+  - command: "/interface bridge vlan add bridge=bridge vlan-ids={{mgmt_vlan}} untagged=bridge comment='Management VLAN'"
+    description: "Add management VLAN to bridge"
+  - command: "/interface bridge vlan add bridge=bridge vlan-ids={{guest_vlan}} untagged=ether2,ether3,ether4,ether5 comment='Guest VLAN'"
+    description: "Add guest VLAN to bridge ports"
+  - command: "/interface bridge set bridge vlan-filtering=yes"
+    description: "Enable VLAN filtering on bridge"
+variables:
+  - name: mgmt_vlan
+    type: number
+    required: true
+  - name: guest_vlan
+    type: number
+    required: true

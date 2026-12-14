@@ -1,0 +1,19 @@
+description: "Configure HotSpot captive portal on MikroTik"
+steps:
+  - command: "/ip hotspot add name=wificonnect-hotspot interface=bridge profile=default ip-of-dns-name={{router_mgmt_ip}} disabled=no"
+    description: "Create HotSpot server on bridge"
+  - command: "/ip dns static add name={{hotspot_dns_name}} address={{router_mgmt_ip}}"
+    description: "Add static DNS entry for captive portal redirect"
+  - command: "/ip hotspot user profile add name=wificonnect-users idle-timeout=10m keepalive-timeout=2m shared-users={{device_limit}} add-mac-cookie=no transparent-proxy=no"
+    description: "Create HotSpot user profile with device limit"
+variables:
+  - name: router_mgmt_ip
+    type: string
+    required: true
+    description: "Router management IP (e.g., 192.168.60.1)"
+  - name: hotspot_dns_name
+    type: string
+    required: true
+  - name: device_limit
+    type: number
+    required: true

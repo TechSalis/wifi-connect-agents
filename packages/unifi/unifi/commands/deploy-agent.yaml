@@ -1,0 +1,27 @@
+description: "Deploy WiFi Connect agent configuration to Ubiquiti UniFi"
+steps:
+  - command: "POST /api/s/default/site/{{site_name}}/rest/system"
+    description: "Configure UniFi site settings for WiFi Connect"
+    method: POST
+    endpoint: "{{controller_url}}"
+    body:
+      dns_name: "{{hotspot_dns_name}}"
+      portal_url: "{{captive_portal_url}}"
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "UniFi Controller base URL"
+  - name: site_name
+    type: string
+    required: true
+    description: "UniFi site name"
+  - name: hotspot_dns_name
+    type: string
+    required: true
+    description: "Captive portal DNS name"
+    default: "login.wificonnect.lan"
+  - name: captive_portal_url
+    type: string
+    required: true
+    description: "External captive portal URL"

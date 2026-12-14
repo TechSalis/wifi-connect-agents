@@ -1,0 +1,10 @@
+description: "Configure guest SSID on TP-Link router"
+steps:
+  - step: "Create guest network interface"
+    endpoint: "/cgi-bin/luci/admin/network/wireless"
+    method: "POST"
+    body: '{"ssid":"{{wlan_ssid}}","encryption":"psk2","key":"{{wlan_password}}"}'
+  - step: "Assign guest subnet to interface"
+    endpoint: "/cgi-bin/luci/admin/network/interface"
+    method: "POST"
+    body: '{"ifname":"guest","proto":"static","ipaddr":"192.168.50.1","netmask":"255.255.255.0"}'

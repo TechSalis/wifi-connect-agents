@@ -1,0 +1,16 @@
+description: "Pre-flight validation for Ubiquiti UniFi setup"
+checks:
+  - name: "controller_reachable"
+    command: "POST /api/auth/login"
+    description: "Verify UniFi Controller is reachable and credentials work"
+    method: POST
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true
+  - name: "site_exists"
+    command: "GET /api/s/default/site/{{site_name}}"
+    description: "Verify UniFi site exists"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true

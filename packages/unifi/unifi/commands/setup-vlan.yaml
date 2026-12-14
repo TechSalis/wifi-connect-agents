@@ -1,0 +1,38 @@
+description: "Configure VLANs on Ubiquiti UniFi"
+steps:
+  - command: "POST /api/s/default/site/{{site_name}}/rest/vlan"
+    description: "Create management VLAN {{mgmt_vlan}}"
+    method: POST
+    endpoint: "{{controller_url}}"
+    body:
+      name: "Management VLAN {{mgmt_vlan}}"
+      vlan: {{mgmt_vlan}}
+      description: "WiFi Connect management network"
+  - command: "POST /api/s/default/site/{{site_name}}/rest/vlan"
+    description: "Create guest VLAN {{guest_vlan}}"
+    method: POST
+    endpoint: "{{controller_url}}"
+    body:
+      name: "Guest VLAN {{guest_vlan}}"
+      vlan: {{guest_vlan}}
+      description: "WiFi Connect guest network"
+    on_error: ignore
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "UniFi Controller base URL"
+  - name: site_name
+    type: string
+    required: true
+    description: "UniFi site name"
+  - name: mgmt_vlan
+    type: number
+    required: true
+    description: "Management VLAN ID"
+    default: 10
+  - name: guest_vlan
+    type: number
+    required: true
+    description: "Guest VLAN ID"
+    default: 20

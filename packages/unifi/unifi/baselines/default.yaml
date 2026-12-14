@@ -1,0 +1,15 @@
+name: "Ubiquiti UniFi Baseline"
+vendor: "unifi"
+router_type: "unifi"
+version: "1.0.0"
+description: "Default UniFi site configuration for WiFi Connect"
+applies_to: "unifi_controller"
+
+settings:
+  site_name: "default"
+  mgmt_vlan: 10
+  guest_vlan: 20
+  captive_portal_enabled: true
+  captive_portal_type: "external"
+  wlan_2g_enabled: true
+  wlan_5g_enabled: true

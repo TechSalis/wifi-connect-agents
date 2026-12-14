@@ -1,0 +1,34 @@
+description: "Deploy WiFi Connect agent configuration to TP-Link Omada"
+steps:
+  - command: "POST /api/v2/sites/{{site_id}}/settings"
+    description: "Configure Omada site settings for WiFi Connect"
+    method: POST
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      dns_name: "{{hotspot_dns_name}}"
+      radius_enabled: false
+      portal_url: "{{captive_portal_url}}"
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "Omada Controller base URL"
+  - name: site_id
+    type: string
+    required: true
+    description: "Omada site ID"
+  - name: api_token
+    type: string
+    required: true
+    description: "Omada API bearer token"
+  - name: hotspot_dns_name
+    type: string
+    required: true
+    description: "Captive portal DNS name"
+    default: "login.wificonnect.lan"
+  - name: captive_portal_url
+    type: string
+    required: true
+    description: "External captive portal URL"

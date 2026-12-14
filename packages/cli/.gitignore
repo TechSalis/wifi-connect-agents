@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Package artifacts
+*.tgz
+*.tar.gz
+
+# Local env
+.env
+.env.local

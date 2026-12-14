@@ -1,0 +1,33 @@
+description: "Post-flight verification after applying MikroTik configuration"
+checks:
+  - name: "Bridge VLAN filtering enabled"
+    command: "/interface bridge print detail where name=bridge"
+    expected: "vlan-filtering=yes"
+    required: true
+  - name: "HotSpot server running"
+    command: "/ip hotspot print"
+    expected: "wificonnect-hotspot"
+    required: true
+  - name: "DNS static entry exists"
+    command: "/ip dns static print where name={{hotspot_dns_name}}"
+    expected: "{{router_mgmt_ip}}"
+    required: true
+  - name: "Firewall rules present"
+    command: "/ip firewall filter print where comment~'MGMT'"
+    expected: "MGMT"
+    required: true
+  - name: "Agent script installed"
+    command: "/system script print where name=wifi-connect-agent"
+    expected: "wifi-connect-agent"
+    required: true
+  - name: "Scheduler running"
+    command: "/system scheduler print where name=wifi-connect-sync"
+    expected: "wifi-connect-sync"
+    required: true
+variables:
+  - name: hotspot_dns_name
+    type: string
+    required: true
+  - name: router_mgmt_ip
+    type: string
+    required: true

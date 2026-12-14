@@ -1,0 +1,11 @@
+name: "Generic Router Baseline"
+vendor: "generic"
+router_type: "generic"
+version: "1.0.0"
+description: "Default configuration for generic HTTP-managed routers"
+applies_to: "generic_http_api"
+
+settings:
+  captive_portal_enabled: true
+  captive_portal_type: "external"
+  client_management_enabled: true

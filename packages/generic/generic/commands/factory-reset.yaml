@@ -1,0 +1,17 @@
+description: "Factory reset generic router via HTTP API"
+methods:
+  - method: "http_api"
+    endpoint: "{{api_base_url}}/api/system/factory-reset"
+    http_method: "POST"
+    headers:
+      - name: Authorization
+        value: "Bearer {{api_token}}"
+variables:
+  - name: api_base_url
+    type: string
+    required: true
+    description: "Router API base URL"
+  - name: api_token
+    type: string
+    required: true
+    description: "Router API authentication token"

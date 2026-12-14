@@ -1,0 +1,23 @@
+description: "Post-flight validation for TP-Link Omada setup"
+checks:
+  - name: "vlans_configured"
+    command: "GET /api/v2/sites/{{site_id}}/vlans"
+    description: "Verify management and guest VLANs exist"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true
+  - name: "ssids_broadcasting"
+    command: "GET /api/v2/sites/{{site_id}}/wlans"
+    description: "Verify WiFi SSIDs are broadcasting"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true
+  - name: "captive_portal_active"
+    command: "GET /api/v2/sites/{{site_id}}/captive-portal"
+    description: "Verify captive portal is enabled"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true

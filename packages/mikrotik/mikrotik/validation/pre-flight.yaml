@@ -1,0 +1,20 @@
+description: "Pre-flight checks before applying MikroTik configuration"
+checks:
+  - name: "SSH connectivity"
+    command: "ssh {{ssh_username}}@{{router_ip}} 'echo SSH_OK'"
+    expected: "SSH_OK"
+    required: true
+  - name: "RouterOS version"
+    command: "/system routerboard print"
+    expected: "RouterOS"
+    required: true
+  - name: "No existing HotSpot"
+    command: "/ip hotspot print"
+    expected: ""
+    required: false
+    warning: "Existing HotSpot may conflict"
+  - name: "No existing bridge VLAN filtering"
+    command: "/interface bridge print detail where name=bridge"
+    expected: "vlan-filtering=no"
+    required: false
+    warning: "VLAN filtering may already be enabled"

@@ -1,0 +1,105 @@
+name: Ubiquiti UniFi Setup
+vendor: unifi
+version: 1.0.0
+router_type: unifi
+description: 'Configures a Ubiquiti UniFi network for WiFi Connect: SSIDs, VLANs,
+  captive portal, and agent deployment via UniFi Controller API'
+management_method: api
+supports_ap: true
+supports_vlans: true
+supports_captive_portal: true
+credentials_required:
+- controller_url
+- controller_username
+- controller_password
+- site_name
+config_fields:
+- name: controller_url
+  label: UniFi Controller URL
+  type: text
+  required: true
+  placeholder: 'https://controller.example.com:8443'
+- name: controller_username
+  label: Controller Username
+  type: text
+  required: true
+- name: controller_password
+  label: Controller Password
+  type: password
+  required: true
+- name: site_name
+  label: UniFi Site Name
+  type: text
+  required: true
+  placeholder: 'default'
+  advanced: true
+- name: mgmt_subnet
+  label: Management Subnet
+  type: text
+  required: true
+  placeholder: '192.168.1.0/24'
+  advanced: true
+- name: guest_subnet
+  label: Guest Subnet
+  type: text
+  required: true
+  placeholder: '192.168.50.0/24'
+  advanced: true
+- name: captive_portal_url
+  label: Captive Portal URL
+  type: text
+  required: true
+  placeholder: 'https://portal.example.com'
+  advanced: true
+- name: wlan_ssid
+  label: WiFi SSID
+  type: text
+  required: false
+  placeholder: 'LodgeConnect'
+  advanced: true
+
+ai_agent_guidance:
+  first_boot:
+    description: "For initial UniFi Controller setup (site creation, SSID config, captive portal)"
+    method: "controller_api"
+    steps:
+      - "Ensure Node.js 18+ is installed on the machine running UniFi Controller"
+      - "Set UNIFI_USER and UNIFI_PASS environment variables"
+      - "Run the first-boot script: node wifi-connect-unifi-firstboot.js"
+      - "Script configures site captive portal DNS, registers router"
+      - "Complete remaining config in UniFi UI (Guest Policy -> Hotspot portal URL)"
+  bootstrap:
+    description: "For already configured UniFi Controller"
+    method: "controller_api"
+    steps:
+      - "Run bootstrap script via Node.js on UniFi Controller host"
+      - "Script registers router with WiFi Connect API"
+      - "Router begins checking in for commands and usage reporting"
+  check_in_interval: "30 seconds when active, skips when idle"
+
+commands:
+  discovery: commands/discovery.yaml
+  pre_flight: validation/pre-flight.yaml
+  setup_vlan: commands/setup-vlan.yaml
+  setup_ssid: commands/setup-ssid.yaml
+  setup_captive_portal: commands/setup-captive-portal.yaml
+  deploy_agent: commands/deploy-agent.yaml
+  reboot_router: commands/reboot-router.yaml
+  update_script: commands/update-script.yaml
+  health_check: commands/health-check.yaml
+  factory_reset: commands/factory-reset.yaml
+  post_flight: validation/post-flight.yaml
+  troubleshoot_lockout: troubleshooting/lockout-recovery.yaml
+command_stages:
+  discovery: onboarding
+  pre_flight: onboarding
+  setup_vlan: configuration
+  setup_ssid: configuration
+  setup_captive_portal: configuration
+  deploy_agent: onboarding
+  reboot_router: recovery
+  update_script: operations
+  health_check: operations
+  factory_reset: recovery
+  post_flight: onboarding
+  troubleshoot_lockout: recovery

@@ -1,0 +1,9 @@
+description: "Post-flight validation for Generic router setup"
+checks:
+  - name: "captive_portal_enabled"
+    command: "GET /api/v1/captive-portal"
+    description: "Verify captive portal is enabled"
+    method: GET
+    endpoint: "{{api_base_url}}"
+    expected_status: 200
+    required: true

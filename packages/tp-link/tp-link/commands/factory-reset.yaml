@@ -1,0 +1,5 @@
+description: "Factory reset TP-Link router"
+steps:
+  - step: "Reset to factory defaults"
+    endpoint: "/cgi-bin/luci/admin/system/reset"
+    method: "POST"

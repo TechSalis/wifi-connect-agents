@@ -1,0 +1,36 @@
+description: "Configure SSIDs on Ubiquiti UniFi"
+steps:
+  - command: "POST /api/s/default/site/{{site_name}}/rest/wlanconf"
+    description: "Create WiFi SSID {{wlan_ssid}}"
+    method: POST
+    endpoint: "{{controller_url}}"
+    body:
+      name: "{{wlan_ssid}}"
+      enabled: true
+      security: "wpa2"
+      key: "{{wlan_password}}"
+      vlan: {{mgmt_vlan}}
+      x_password: "{{wlan_password}}"
+      x_dot11mode: "ngna"
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "UniFi Controller base URL"
+  - name: site_name
+    type: string
+    required: true
+    description: "UniFi site name"
+  - name: wlan_ssid
+    type: string
+    required: true
+    description: "WiFi SSID name"
+  - name: wlan_password
+    type: string
+    required: true
+    description: "WiFi password"
+  - name: mgmt_vlan
+    type: number
+    required: true
+    description: "Management VLAN ID"
+    default: 10

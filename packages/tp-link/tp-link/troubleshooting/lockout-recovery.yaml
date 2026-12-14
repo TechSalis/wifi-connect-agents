@@ -1,0 +1,8 @@
+description: "SSH lockout recovery for TP-Link router"
+steps:
+  - step: "Connect via LAN port directly"
+    instruction: "Connect laptop to LAN port, set IP to 192.168.0.2/24"
+  - step: "Access recovery UI"
+    url: "http://192.168.0.1/cgi-bin/luci/admin/system/rescue"
+  - step: "Restore backup"
+    instruction: "Upload the pre-install backup file created before setup"

@@ -1,0 +1,52 @@
+description: "Configure SSIDs on TP-Link Omada"
+steps:
+  - command: "POST /api/v2/sites/{{site_id}}/wlans/radios/2G"
+    description: "Create 2.4GHz SSID {{wlan_ssid}}"
+    method: POST
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      name: "{{wlan_ssid}}
+      enabled: true
+      security: "wpa2_psk"
+      password: "{{wlan_password}}"
+      vlan_id: {{mgmt_vlan}}
+  - command: "POST /api/v2/sites/{{site_id}}/wlans/radios/5G"
+    description: "Create 5GHz SSID {{wlan_ssid}}"
+    method: POST
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      name: "{{wlan_ssid}}"
+      enabled: true
+      security: "wpa2_psk"
+      password: "{{wlan_password}}"
+      vlan_id: {{mgmt_vlan}}
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "Omada Controller base URL"
+  - name: site_id
+    type: string
+    required: true
+    description: "Omada site ID"
+  - name: api_token
+    type: string
+    required: true
+    description: "Omada API bearer token"
+  - name: wlan_ssid
+    type: string
+    required: true
+    description: "WiFi SSID name"
+  - name: wlan_password
+    type: string
+    required: true
+    description: "WiFi password"
+  - name: mgmt_vlan
+    type: number
+    required: true
+    description: "Management VLAN ID"
+    default: 10

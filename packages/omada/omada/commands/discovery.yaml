@@ -1,0 +1,27 @@
+description: "Discover TP-Link Omada controller and sites"
+steps:
+  - command: "GET /api/v2/sites?keyword={{site_name}}"
+    description: "List Omada sites matching site name"
+    method: GET
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+  - command: "GET /api/v2/devices?site={{site_id}}"
+    description: "List devices in the Omada site"
+    method: GET
+    endpoint: "{{controller_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+variables:
+  - name: controller_url
+    type: string
+    required: true
+    description: "Omada Controller base URL"
+  - name: site_name
+    type: string
+    required: true
+    description: "Omada site name to discover"
+  - name: api_token
+    type: string
+    required: true
+    description: "Omada API bearer token"

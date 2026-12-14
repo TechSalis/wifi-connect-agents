@@ -1,0 +1,16 @@
+description: "Pre-flight validation for Generic router setup"
+checks:
+  - name: "api_reachable"
+    command: "GET /api/v1/info"
+    description: "Verify router API is reachable"
+    method: GET
+    endpoint: "{{api_base_url}}"
+    expected_status: 200
+    required: true
+  - name: "api_authenticated"
+    command: "GET /api/v1/clients"
+    description: "Verify API token authenticates"
+    method: GET
+    endpoint: "{{api_base_url}}"
+    expected_status: 200
+    required: true

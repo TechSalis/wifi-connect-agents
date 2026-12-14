@@ -1,0 +1,19 @@
+description: "Configure Generic router for WiFi Connect"
+steps:
+  - command: "POST /api/v1/captive-portal"
+    description: "Enable captive portal redirect"
+    method: POST
+    endpoint: "{{api_base_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      enabled: true
+      redirect_url: "{{captive_portal_url}}"
+  - command: "POST /api/v1/client-management"
+    description: "Enable per-client management"
+    method: POST
+    endpoint: "{{api_base_url}}"
+    headers:
+      - "Authorization: Bearer {{api_token}}"
+    body:
+      enabled: true

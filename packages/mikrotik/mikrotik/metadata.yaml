@@ -1,0 +1,108 @@
+name: "MikroTik RouterOS Setup"
+vendor: "mikrotik"
+version: "1.0.0"
+router_type: "mikrotik"
+description: "Configures a MikroTik RouterOS device for WiFi Connect: VLANs, HotSpot, captive portal, firewall, and agent script deployment"
+management_method: "ssh"
+supports_ap: true
+supports_vlans: true
+supports_captive_portal: true
+
+credentials_required:
+  - ssh_username
+  - ssh_password
+  - ssh_key
+
+config_fields:
+  - name: ssh_username
+    label: "SSH Username"
+    type: text
+    required: true
+    placeholder: "admin"
+  - name: ssh_password
+    label: "SSH Password"
+    type: password
+    required: false
+  - name: ssh_key
+    label: "SSH Private Key"
+    type: text
+    required: false
+  - name: mgmt_vlan
+    label: "Management VLAN ID"
+    type: number
+    required: true
+    placeholder: 10
+  - name: guest_vlan
+    label: "Guest VLAN ID"
+    type: number
+    required: true
+    placeholder: 20
+  - name: mgmt_subnet
+    label: "Management Subnet"
+    type: text
+    required: true
+    placeholder: "192.168.60.0/24"
+  - name: guest_subnet
+    label: "Guest Subnet"
+    type: text
+    required: true
+    placeholder: "192.168.50.0/24"
+  - name: hotspot_dns_name
+    label: "Captive Portal DNS Name"
+    type: text
+    required: true
+    placeholder: "login.wificonnect.lan"
+  - name: wlan_ssid
+    label: "WiFi SSID (optional, leave blank to disable MikroTik WiFi)"
+    type: text
+    required: false
+
+ai_agent_guidance:
+  first_boot:
+    description: "For brand new / factory reset MikroTik routers with no IP address"
+    method: "winbox_mac_connect"
+    steps:
+      - "Plug laptop into any LAN port (ether2-ether5)"
+      - "Open Winbox → Neighbors tab → double-click router by MAC address"
+      - "System → Scripts → Add → Name: wifi-connect-firstboot"
+      - "Paste first-boot script, run: /system script run wifi-connect-firstboot"
+      - "Router reboots, gets IP 192.168.88.1 via DHCP"
+    ssh_after_first_boot: "SSH to 192.168.88.1, then run bootstrap script"
+  bootstrap:
+    description: "For already configured routers with SSH access"
+    method: "ssh_or_webfig"
+    steps:
+      - "System → Scripts → Add → Name: wifi-connect-bootstrap"
+      - "Paste bootstrap script, run it"
+      - "Script registers router, downloads agent, replaces itself"
+  check_in_interval: "30 seconds when active, skips when idle"
+
+commands:
+  discovery: "commands/discovery.yaml"
+  pre_flight: "validation/pre-flight.yaml"
+  setup_vlan: "commands/setup-vlan.yaml"
+  setup_ssid: "commands/setup-ssid.yaml"
+  setup_captive_portal: "commands/setup-captive-portal.yaml"
+  setup_firewall: "commands/setup-firewall.yaml"
+  deploy_agent: "commands/deploy-agent.yaml"
+  reboot_router: "commands/reboot-router.yaml"
+  update_script: "commands/update-script.yaml"
+  health_check: "commands/health-check.yaml"
+  factory_reset: "commands/factory-reset.yaml"
+  post_flight: "validation/post-flight.yaml"
+  troubleshoot_lockout: "troubleshooting/lockout-recovery.yaml"
+
+command_stages:
+  discovery: "onboarding"
+  pre_flight: "onboarding"
+  setup_vlan: "configuration"
+  setup_ssid: "configuration"
+  setup_captive_portal: "configuration"
+  setup_firewall: "configuration"
+  deploy_agent: "onboarding"
+  reboot_router: "recovery"
+  update_script: "operations"
+  health_check: "operations"
+  factory_reset: "recovery"
+  post_flight: "onboarding"
+  troubleshoot_lockout: "recovery"

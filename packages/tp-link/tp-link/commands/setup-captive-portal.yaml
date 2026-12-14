@@ -1,0 +1,10 @@
+description: "Configure captive portal on TP-Link router"
+steps:
+  - step: "Enable captive portal on guest interface"
+    endpoint: "/cgi-bin/luci/admin/services/captiveportal"
+    method: "POST"
+    body: '{"enabled":true,"interface":"guest","portal_url":"{{captive_portal_url}}"}'
+  - step: "Set walled garden for payment pages"
+    endpoint: "/cgi-bin/luci/admin/services/captiveportal/walled-garden"
+    method: "POST"
+    body: '{"domains":["wificonnect.lan","paystack.com"]}'

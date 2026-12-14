@@ -1,0 +1,14 @@
+description: "Factory reset UniFi device via Controller API"
+methods:
+  - method: "controller_api"
+    endpoint: "/api/s/{site_name}/command/device-mac/{mac}/set-default"
+    http_method: "POST"
+variables:
+  - name: site_name
+    type: string
+    required: true
+    description: "UniFi site name"
+  - name: device_mac
+    type: string
+    required: true
+    description: "MAC address of the device to reset"

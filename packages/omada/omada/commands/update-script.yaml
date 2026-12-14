@@ -1,0 +1,19 @@
+description: "Update WiFi Connect agent configuration on Omada via Controller API"
+methods:
+  - method: "controller_api"
+    endpoint: "/api/v2/sites/{site_name}/devices/{mac}/config"
+    http_method: "PUT"
+    body: "{{agent_config_json}}"
+variables:
+  - name: site_name
+    type: string
+    required: true
+    description: "Omada site name"
+  - name: device_mac
+    type: string
+    required: true
+    description: "MAC address of the device"
+  - name: agent_config_json
+    type: string
+    required: true
+    description: "Updated agent configuration as JSON"

@@ -1,0 +1,20 @@
+description: "Deploy WiFi Connect agent script to MikroTik"
+steps:
+  - command: "/system script remove wifi-connect-agent"
+    description: "Remove existing agent script if present"
+    on_error: ignore
+  - command: "/system script add name=wifi-connect-agent source={{agent_script_source}}"
+    description: "Add agent script to router"
+  - command: "/system scheduler remove wifi-connect-sync"
+    description: "Remove existing scheduler if present"
+    on_error: ignore
+  - command: "/system scheduler add name=wifi-connect-sync start-time=startup interval=00:01:00 on-event='/system script run wifi-connect-agent'"
+    description: "Create scheduler to run agent every minute"
+  - command: "/file add name=wc-persist.txt contents=''"
+    description: "Create persistence file"
+    on_error: ignore
+variables:
+  - name: agent_script_source
+    type: string
+    required: true
+    description: "Full RouterOS agent script source code"

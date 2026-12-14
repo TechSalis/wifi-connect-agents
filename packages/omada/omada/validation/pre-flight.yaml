@@ -1,0 +1,23 @@
+description: "Pre-flight validation for TP-Link Omada setup"
+checks:
+  - name: "controller_reachable"
+    command: "GET /api/v2/info"
+    description: "Verify Omada Controller is reachable"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true
+  - name: "site_exists"
+    command: "GET /api/v2/sites?keyword={{site_name}}"
+    description: "Verify Omada site exists"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: true
+  - name: "device_found"
+    command: "GET /api/v2/devices?site={{site_id}}"
+    description: "Verify at least one device exists in site"
+    method: GET
+    endpoint: "{{controller_url}}"
+    expected_status: 200
+    required: false

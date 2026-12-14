@@ -1,0 +1,9 @@
+description: "Verify TP-Link router is reachable and credentials work"
+checks:
+  - check: "http_get"
+    url: "http://{{router_ip}}/"
+    expected_status: 200
+  - check: "login_post"
+    url: "http://{{router_ip}}/cgi-bin/luci/"
+    method: "POST"
+    body: "username={{admin_username}}&password={{admin_password}}"

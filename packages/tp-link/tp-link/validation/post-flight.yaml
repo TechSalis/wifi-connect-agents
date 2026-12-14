@@ -1,0 +1,7 @@
+description: "Post-flight verification for TP-Link setup"
+checks:
+  - check: "guest_network_active"
+    endpoint: "/cgi-bin/luci/admin/network/wireless/guest"
+  - check: "captive_portal_reachable"
+    url: "{{captive_portal_url}}"
+    expected_status: 200

@@ -1,0 +1,5 @@
+description: "Reboot TP-Link router"
+steps:
+  - step: "Send reboot command"
+    endpoint: "/cgi-bin/luci/admin/system/reboot"
+    method: "POST"

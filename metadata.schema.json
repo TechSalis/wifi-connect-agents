@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2024-03/schema",
+  "title": "WiFi Connect Router Skill Metadata",
+  "description": "Schema for router/AP lifecycle skills: onboarding, configuration, operations, recovery",
+  "type": "object",
+  "required": ["name", "vendor", "version", "router_type", "description", "management_method", "commands"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Human-readable skill name"
+    },
+    "vendor": {
+      "type": "string",
+      "description": "Hardware vendor (e.g., 'mikrotik', 'tp-link', 'ubiquiti', 'generic')"
+    },
+    "version": {
+      "type": "string",
+      "description": "Skill version (semver)"
+    },
+    "router_type": {
+      "type": "string",
+      "description": "Database router_type value (e.g., 'mikrotik', 'ubiquiti', 'tp-link', 'generic')"
+    },
+    "description": {
+      "type": "string",
+      "description": "Skill description covering lifecycle stages"
+    },
+    "management_method": {
+      "type": "string",
+      "enum": ["ssh", "controller_api", "web_ui", "generic_http", "local"],
+      "description": "How this skill manages the device"
+    },
+    "supports_ap": {
+      "type": "boolean",
+      "description": "Whether this skill can configure APs"
+    },
+    "supports_vlans": {
+      "type": "boolean",
+      "description": "Whether this skill configures VLANs"
+    },
+    "supports_captive_portal": {
+      "type": "boolean",
+      "description": "Whether this skill configures captive portal"
+    },
+    "default_capabilities": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Default capabilities this vendor supports (used for capability sanitization at check-in)"
+    },
+    "commands": {
+      "type": "object",
+      "description": "Command groups this skill provides, organized by lifecycle stage",
+      "properties": {
+        "discovery": { "type": "string" },
+        "pre_flight": { "type": "string" },
+        "setup_vlan": { "type": "string" },
+        "setup_ssid": { "type": "string" },
+        "setup_captive_portal": { "type": "string" },
+        "setup_firewall": { "type": "string" },
+        "deploy_agent": { "type": "string" },
+        "reboot_router": { "type": "string" },
+        "update_script": { "type": "string" },
+        "health_check": { "type": "string" },
+        "factory_reset": { "type": "string" },
+        "post_flight": { "type": "string" },
+        "troubleshoot_lockout": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "command_stages": {
+      "type": "object",
+      "description": "Maps each command to its lifecycle stage for selective execution",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "string",
+          "enum": ["onboarding", "configuration", "operations", "recovery"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "credentials_required": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["ssh_username", "ssh_password", "ssh_key", "controller_api_key", "controller_url", "web_ui_username", "web_ui_password", "api_token", "api_base_url"]
+      },
+      "description": "Credentials the admin must provide"
+    },
+    "config_fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "label": { "type": "string" },
+          "type": { "type": "string", "enum": ["text", "password", "number", "boolean", "select", "multiselect"] },
+          "required": { "type": "boolean" },
+          "default": {},
+          "options": { "type": "array", "items": { "type": "string" } },
+          "description": { "type": "string" },
+          "advanced": { "type": "boolean", "default": false, "description": "Show only in advanced setup mode" }
+        },
+        "required": ["name", "label", "type", "required"]
+      },
+      "description": "Configuration fields the admin fills in during setup"
+    }
+  },
+  "additionalProperties": false
+}
