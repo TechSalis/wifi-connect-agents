@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Validate YAML skill files
+        run: |
+          npx yq eval '.' packages/*/*/metadata.yaml > /dev/null && echo "metadata.yaml valid"
+          find packages -name '*.yaml' -not -path '*/dist/*' -exec npx yq eval '.' {} \; > /dev/null && echo "All YAML files valid"
+      - name: Validate metadata schema
+        run: |
+          node -e "
+            const Ajv = require('ajv');
+            const fs = require('fs');
+            const schema = JSON.parse(fs.readFileSync('metadata.schema.json', 'utf8'));
+            const ajv = new Ajv();
+            const validate = ajv.compile(schema);
+            const files = fs.readdirSync('packages', {recursive: true}).filter(f => f.endsWith('metadata.yaml'));
+            for (const f of files) {
+              const { parse } = require('yaml');
+              const data = parse(fs.readFileSync('packages/' + f, 'utf8'));
+              if (!validate(data)) {
+                console.error('Invalid:', f, validate.errors);
+                process.exit(1);
+              }
+            }
+            console.log('All metadata files valid against schema');
+          "
