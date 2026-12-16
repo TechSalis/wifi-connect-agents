@@ -29,11 +29,18 @@ From the WiFi Connect Owner onboarding page (router setup step):
 4. The bootstrap script backs up the config, registers the router, downloads
    and installs the full agent, and sets up its own scheduler
 
-Order matters: **first-boot before bootstrap**. First-boot only prepares the LAN (bridge, 192.168.88.1, DHCP, SSH) and reboots; registration and agent install happen in the bootstrap step. The router identifier shown in the UI is optional — the server assigns one at registration if omitted or colliding. Unknown router IP is not a problem: Winbox Neighbours (MAC) finds an unconfigured router, and after first-boot the laptop gets a DHCP lease on 192.168.88.x.
+Order matters: **first-boot before bootstrap**. First-boot only prepares the LAN (bridge, 192.168.88.1, DHCP, SSH) and reboots; registration and agent install happen in the bootstrap step. The server assigns the router's id at registration; the bootstrap script's registration response returns it, and the installed agent uses it from then on. Unknown router IP is not a problem: Winbox Neighbours (MAC) finds an unconfigured router, and after first-boot the laptop gets a DHCP lease on 192.168.88.x.
 
 ## CLI (optional accelerator)
 
 `@wificonnect/cli` (`packages/cli/`) automates the API calls and SSH install. It logs in with the owner's normal WiFi Connect email/password (session-cookie auth, nothing stored to disk) and defaults to the staging API (`--api-base` overrides).
+
+```bash
+# Install the CLI from the GitHub Release tarball (no npm account needed)
+npm install -g https://github.com/TechSalis/wifi-connect-agents/releases/download/cli-v1.1.0/wificonnect-cli-1.1.0.tgz
+# If npm warns about blocked install scripts, re-run allowing the SSH native deps:
+# npm install -g --allow-scripts=ssh2,cpu-features <same URL>
+```
 
 ```bash
 # Brand-new router: fetch + save the first-boot script, then apply it via Winbox MAC-connect

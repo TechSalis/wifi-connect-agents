@@ -1,0 +1,38 @@
+name: Release CLI
+
+on:
+  push:
+    tags: ['cli-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: packages/cli/package-lock.json
+      - name: Build and pack CLI
+        working-directory: packages/cli
+        run: |
+          npm ci
+          npm run build
+          npm pack
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TARBALL=$(ls packages/cli/*.tgz | head -1)
+          VERSION="${GITHUB_REF_NAME#cli-v}"
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "WiFi Connect CLI ${VERSION}" \
+            --notes "Optional accelerator for router setup (the owner UI remains the primary path).
+
+          Install (no npm account needed):
+            npm install -g https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$(basename "$TARBALL")" \
+            "$TARBALL"
