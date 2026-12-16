@@ -41,7 +41,7 @@ The server assigns the router's id at registration; the setup script's registrat
 
 ```bash
 # Install the CLI from the GitHub Release tarball (no npm account needed)
-npm install -g https://github.com/TechSalis/wifi-connect-agents/releases/download/cli-v1.2.1/wificonnect-cli-1.2.1.tgz
+npm install -g https://github.com/TechSalis/wifi-connect-agents/releases/download/cli-v1.2.2/wificonnect-cli-1.2.2.tgz
 # If npm warns about blocked install scripts, re-run allowing the SSH native deps:
 # npm install -g --allow-scripts=ssh2,cpu-features <same URL>
 ```

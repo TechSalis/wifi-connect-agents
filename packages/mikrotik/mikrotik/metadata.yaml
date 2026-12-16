@@ -67,6 +67,7 @@ ai_agent_guidance:
       - "Download wifi-connect-setup.rsc from the owner app, drag it onto the router in Winbox → Files"
       - "Terminal: /import wifi-connect-setup.rsc — or paste into System → Scripts → Add (Name: wifi-connect-setup) and run it"
       - "Wait about a minute: script keeps the shipped/existing LAN, DHCP and WAN setup and fills in only what is missing, enables SSH, waits for internet, registers, installs agent"
+    without_ssh: "SSH is disabled by default on MikroTik — in the shipped default configuration and after a factory reset alike — and the WinBox protocol is proprietary, so an AI agent or CLI with only IP/SSH tooling cannot reach a straight-out-of-the-box router: a person does the one-time WinBox import above, and the script enables SSH for agent/CLI verification afterwards. Exception: an agent whose harness runs on the same LAN segment and can drive RouterOS MAC-Telnet (/tool mac-telnet over Layer 2, where enabled) can run the same steps by MAC without WinBox; no tooling shipped in this repo does that, and the CLI prints the WinBox steps instead."
     ssh_after_setup: "SSH works at 192.168.88.1 after setup (script enables it) — an AI agent or CLI can then connect to verify/manage"
   bootstrap:
     description: "For already configured routers with SSH access"
