@@ -10,7 +10,6 @@ export interface SiteResponse {
 
 export interface RouterResponse {
   id: string;
-  router_identifier: string;
   nickname: string;
   vendor_type?: string;
   status: string;
@@ -20,7 +19,6 @@ export interface RouterResponse {
 export interface TokenResponse {
   ok: boolean;
   registration_token: string;
-  router_identifier_prefix?: string;
   expires_at?: string;
   message?: string;
 }
@@ -174,8 +172,7 @@ export class WifiConnectClient {
     vendorType: VendorType,
     registrationToken: string,
     vendorConfig?: Record<string, unknown>,
-    nickname?: string,
-    routerIdentifier?: string
+    nickname?: string
   ): Promise<string> {
     return this.textRequest('/v1/owner/routers/bootstrap-script', {
       registration_token: registrationToken,
@@ -183,7 +180,6 @@ export class WifiConnectClient {
       site_id: siteId,
       vendor_config: vendorConfig ?? {},
       nickname,
-      router_identifier: routerIdentifier,
     });
   }
 
@@ -193,8 +189,7 @@ export class WifiConnectClient {
     vendorType: VendorType,
     registrationToken: string,
     vendorConfig?: Record<string, unknown>,
-    nickname?: string,
-    routerIdentifier?: string
+    nickname?: string
   ): Promise<string> {
     return this.textRequest('/v1/owner/routers/bootstrap-script', {
       registration_token: registrationToken,
@@ -202,7 +197,6 @@ export class WifiConnectClient {
       site_id: siteId,
       vendor_config: vendorConfig ?? {},
       nickname,
-      router_identifier: routerIdentifier,
       first_boot: true,
     });
   }

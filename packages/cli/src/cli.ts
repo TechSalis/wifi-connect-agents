@@ -559,7 +559,7 @@ async function cmdVerify(args: string[]): Promise<void> {
     return;
   }
   for (const router of routers) {
-    console.log(`${router.router_identifier} — ${router.nickname} — ${router.status} — last seen: ${router.last_seen_at ?? 'never'}`);
+    console.log(`${router.nickname} (${router.id}) — ${router.status} — last seen: ${router.last_seen_at ?? 'never'}`);
   }
 }
 
