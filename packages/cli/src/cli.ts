@@ -446,6 +446,13 @@ async function cmdFirstBoot(args: string[]): Promise<void> {
     console.error('❌ --vendor-type must be one of:', VENDOR_TYPES.join(', '));
     process.exit(1);
   }
+  if (vendorType !== 'mikrotik') {
+    console.error(
+      '❌ First-boot scripts are MikroTik-only (brand-new router with no IP yet). ' +
+        'For other vendors run `install` — controllers adopt/configure the router directly.'
+    );
+    process.exit(1);
+  }
   if (!siteId && !registrationTokenFlag) {
     console.error('❌ --site-id is required (or pass --registration-token=<token> to reuse an existing token)');
     process.exit(1);
