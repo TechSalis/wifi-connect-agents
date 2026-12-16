@@ -35,4 +35,5 @@ jobs:
 
           Install (no npm account needed):
             npm install -g https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$(basename "$TARBALL")" \
-            "$TARBALL"
+            "$TARBALL" \
+          || gh release upload "${GITHUB_REF_NAME}" "$TARBALL" --clobber

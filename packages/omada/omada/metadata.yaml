@@ -59,13 +59,13 @@ config_fields:
   advanced: true
 
 ai_agent_guidance:
-  first_boot:
+  setup_script:
     description: "For initial Omada Controller setup (site creation, SSID config, captive portal)"
     method: "controller_api"
     steps:
       - "Ensure Node.js 18+ is installed on the machine running Omada Controller"
       - "Set OMADA_USER and OMADA_PASS environment variables"
-      - "Run the first-boot script: node wifi-connect-omada-firstboot.js"
+      - "Run the bootstrap script: node wifi-connect-omada-bootstrap.js"
       - "Script creates site, configures Guest SSID with captive portal, registers router"
       - "Complete remaining config in Omada UI (Wireless Settings -> WLANs -> Guest SSID -> Portal)"
   bootstrap:

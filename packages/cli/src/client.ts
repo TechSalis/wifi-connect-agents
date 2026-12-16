@@ -183,23 +183,6 @@ export class WifiConnectClient {
     });
   }
 
-  /** First-boot variant: baseline LAN setup for brand-new routers (no IP yet). */
-  async generateFirstBootScript(
-    siteId: string,
-    vendorType: VendorType,
-    registrationToken: string,
-    vendorConfig?: Record<string, unknown>,
-    nickname?: string
-  ): Promise<string> {
-    return this.textRequest('/v1/owner/routers/bootstrap-script', {
-      registration_token: registrationToken,
-      vendor_type: vendorType,
-      site_id: siteId,
-      vendor_config: vendorConfig ?? {},
-      nickname,
-      first_boot: true,
-    });
-  }
 
   async getHealth(): Promise<HealthResponse> {
     return this.jsonRequest<HealthResponse>('/v1/health');

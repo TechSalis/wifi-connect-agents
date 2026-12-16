@@ -106,9 +106,9 @@
     },
     "ai_agent_guidance": {
       "type": "object",
-      "description": "Human/agent-readable lifecycle guidance for first-boot, bootstrap, and check-in behaviour",
+      "description": "Human/agent-readable lifecycle guidance for the setup script, bootstrap, and check-in behaviour",
       "properties": {
-        "first_boot": { "$ref": "#/$defs/ai_agent_stage" },
+        "setup_script": { "$ref": "#/$defs/ai_agent_stage" },
         "bootstrap": { "$ref": "#/$defs/ai_agent_stage" },
         "check_in_interval": { "type": "string" }
       },
@@ -122,7 +122,7 @@
         "description": { "type": "string" },
         "method": { "type": "string" },
         "steps": { "type": "array", "items": { "type": "string" } },
-        "ssh_after_first_boot": { "type": "string" }
+        "ssh_after_setup": { "type": "string" }
       },
       "required": ["description", "method", "steps"],
       "additionalProperties": false

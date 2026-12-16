@@ -62,55 +62,21 @@ export class MikroTikInstaller extends BaseRouterInstaller {
     } catch (err) {
       const sshErr = err instanceof Error ? err.message : String(err);
 
-      // FALLBACK: SSH failed (likely new/unconfigured router with no IP).
-      // Generate first-boot script for Winbox MAC-connect setup.
+      // SSH failed (likely a brand-new router with no IP yet). The CLI
+      // cannot MAC-connect, so hand the user the one-step WinBox import:
+      // the single setup script prepares LAN+SSH itself, then registers.
       console.log(`⚠️  SSH connection failed: ${sshErr}`);
       console.log('');
-      console.log('🔄 Falling back to first-boot (MAC-connect) path...');
+      console.log('This router cannot be reached over SSH yet. If it is brand-new (no IP address):');
+      console.log('  1. Connect laptop to any LAN port on the router');
+      console.log('  2. Open WinBox -> Neighbors -> double-click router by MAC address (no WinBox: https://mikrotik.com/download/winbox)');
+      console.log('  3. In the owner app: Routers -> Register router -> MikroTik -> download the setup .rsc file');
+      console.log('  4. WinBox -> Files: drag wifi-connect-setup.rsc onto the router');
+      console.log('  5. Terminal: /import wifi-connect-setup.rsc  (prepares LAN+SSH, waits for internet, registers, installs agent)');
+      console.log('  6. Afterwards verify with: wifi-connect-agent verify --site-id=<site-id> --email=<your email>');
 
-      try {
-        const client = new (require('../client').WifiConnectClient)(ctx.sessionToken, ctx.apiBase);
-        const { registration_token: registrationToken } = await client.createRegistrationToken(ctx.siteId, ctx.vendorType, `MikroTik ${ctx.routerIp ?? 'unconfigured'}`);
-
-        const routerConfig = {
-          mgmt_subnet: ctx.routerConfig?.mgmt_subnet,
-          guest_subnet: ctx.routerConfig?.guest_subnet,
-          mgmt_vlan: ctx.routerConfig?.mgmt_vlan,
-          guest_vlan: ctx.routerConfig?.guest_vlan,
-          hotspot_dns_name: ctx.routerConfig?.hotspot_dns_name,
-          wlan_ssid: ctx.routerConfig?.wlan_ssid,
-        };
-        const firstBootScript = await client.generateFirstBootScript(ctx.siteId, ctx.vendorType, registrationToken, routerConfig);
-
-        console.log('');
-        console.log('=== FIRST-BOOT SCRIPT (run via Winbox MAC-connect) ===');
-        console.log('');
-        console.log(firstBootScript);
-        console.log('');
-        console.log('=== END FIRST-BOOT SCRIPT ===');
-        console.log('');
-        console.log('INSTRUCTIONS:');
-        console.log('  1. Connect laptop to any LAN port on the router');
-        console.log('  2. Open Winbox -> Neighbors tab -> double-click router by MAC address');
-        console.log('  3. System -> Scripts -> Add -> Name: wifi-connect-firstboot');
-        console.log('  4. Paste the script above into Source');
-        console.log('  5. Run: /system script run wifi-connect-firstboot');
-        console.log('  6. Router reboots, gets IP 192.168.88.1 via DHCP');
-        console.log('  7. Then SSH to 192.168.88.1 and run the bootstrap script');
-        console.log('');
-
-        warnings.push('SSH failed — first-boot script generated for MAC-connect setup');
-        return {
-          success: true,
-          errors,
-          warnings,
-          firstBootScriptGenerated: true,
-        };
-      } catch (fbErr) {
-        errors.push(`SSH failed: ${sshErr}`);
-        errors.push(`First-boot script generation failed: ${fbErr instanceof Error ? fbErr.message : String(fbErr)}`);
-        return { success: false, errors, warnings };
-      }
+      errors.push(`SSH failed: ${sshErr}`);
+      return { success: false, errors, warnings };
     } finally {
       await ssh.disconnect();
     }

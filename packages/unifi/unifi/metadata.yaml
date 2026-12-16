@@ -59,13 +59,13 @@ config_fields:
   advanced: true
 
 ai_agent_guidance:
-  first_boot:
+  setup_script:
     description: "For initial UniFi Controller setup (site creation, SSID config, captive portal)"
     method: "controller_api"
     steps:
       - "Ensure Node.js 18+ is installed on the machine running UniFi Controller"
       - "Set UNIFI_USER and UNIFI_PASS environment variables"
-      - "Run the first-boot script: node wifi-connect-unifi-firstboot.js"
+      - "Run the bootstrap script: node wifi-connect-unifi-bootstrap.js"
       - "Script configures site captive portal DNS, registers router"
       - "Complete remaining config in UniFi UI (Guest Policy -> Hotspot portal URL)"
   bootstrap:

@@ -44,7 +44,7 @@ config_fields:
   advanced: true
 
 ai_agent_guidance:
-  first_boot:
+  setup_script:
     description: "For initial TP-Link standalone router setup (guest network, captive portal)"
     method: "web_ui_or_api"
     steps:

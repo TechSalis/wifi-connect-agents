@@ -40,9 +40,6 @@ export async function runCLI(): Promise<void> {
     case 'install':
       await cmdInstall(args.slice(1));
       break;
-    case 'first-boot':
-      await cmdFirstBoot(args.slice(1));
-      break;
     case 'backup':
       await cmdBackup(args.slice(1));
       break;
@@ -250,10 +247,10 @@ async function cmdInstall(args: string[]): Promise<void> {
         const ip = await ask(`Enter your router's local IP address [${defaultIp}]: `);
         optionsRouterIp = ip.trim() || defaultIp;
       } else if (vendorType === 'mikrotik') {
-        // Installer falls back to printing the first-boot script when SSH
-        // is unreachable (brand-new router with no IP yet).
+        // Brand-new MikroTik with no IP yet: SSH will fail and the
+        // installer prints the one-step WinBox import instructions.
         optionsRouterIp = '192.168.88.1';
-        console.log('   No router found; will try default MikroTik address and fall back to first-boot script if unreachable.');
+        console.log('   No router found; will try the default MikroTik address over SSH.');
       } else {
         console.error('❌ No router discovered and --router-ip not given. Plug this machine into the router LAN or pass --router-ip=<ip>.');
         process.exit(1);
@@ -420,113 +417,6 @@ function parseFieldValue(field: ConfigField, value: string): unknown {
   }
 }
 
-/**
- * Fetch the API-generated first-boot script for a brand-new/unconfigured
- * router (no IP yet) and save it for manual application. The CLI cannot
- * apply this script itself — an unconfigured MikroTik is reachable only via
- * Winbox MAC-connect — but it removes the copy/paste round-trip through the
- * owner UI. First-boot runs BEFORE bootstrap: it only prepares the LAN
- * (bridge, DHCP, SSH) and reboots; run `install` afterwards for bootstrap.
- */
-async function cmdFirstBoot(args: string[]): Promise<void> {
-  const vendorArg = args.find((a) => a.startsWith('--vendor-type='))?.split('=')[1];
-  const vendorType: VendorType =
-    vendorArg && isVendorType(vendorArg) ? vendorArg : 'mikrotik';
-  const siteId = args.find((a) => a.startsWith('--site-id='))?.split('=')[1];
-  const nickname =
-    args.find((a) => a.startsWith('--nickname='))?.split('=')[1] ?? `First-boot ${vendorType}`;
-  const registrationTokenFlag =
-    args.find((a) => a.startsWith('--registration-token='))?.split('=')[1];
-  const outPath =
-    args.find((a) => a.startsWith('--out='))?.split('=')[1] ?? 'wifi-connect-firstboot.rsc';
-  const apiBase = parseApiBase(args);
-  const interactive = !args.includes('--non-interactive');
-
-  if (vendorArg && !isVendorType(vendorArg)) {
-    console.error('❌ --vendor-type must be one of:', VENDOR_TYPES.join(', '));
-    process.exit(1);
-  }
-  if (vendorType !== 'mikrotik') {
-    console.error(
-      '❌ First-boot scripts are MikroTik-only (brand-new router with no IP yet). ' +
-        'For other vendors run `install` — controllers adopt/configure the router directly.'
-    );
-    process.exit(1);
-  }
-  if (!siteId && !registrationTokenFlag) {
-    console.error('❌ --site-id is required (or pass --registration-token=<token> to reuse an existing token)');
-    process.exit(1);
-  }
-
-  console.log('Step 1/3 — Logging in...');
-  let sessionToken: string;
-  try {
-    sessionToken = await resolveSessionToken(args, apiBase, interactive);
-  } catch (err) {
-    console.error(`❌ ${err instanceof Error ? err.message : String(err)}`);
-    process.exit(1);
-  }
-  const client = new WifiConnectClient(sessionToken, apiBase);
-  if (!(await client.validateSession())) {
-    console.error('❌ Session validation failed. Please check your credentials and try again.');
-    process.exit(1);
-  }
-  console.log('✅ Logged in\n');
-
-  console.log('Step 2/3 — Configuration...');
-  const metadata = skillRegistry.getMetadata(vendorType);
-  // First-boot only generates a script; SSH/controller credentials are not
-  // needed here (they matter for `install`), so don't prompt for them.
-  const scriptMetadata = metadata
-    ? {
-        ...metadata,
-        config_fields: metadata.config_fields?.filter(
-          (f) => !['ssh_username', 'ssh_password', 'ssh_key'].includes(f.name)
-        ),
-      }
-    : undefined;
-  const collected = await collectConfigFields(scriptMetadata, vendorType, interactive, 'basic', args);
-  const routerConfig = {
-    mgmt_subnet: collected.mgmt_subnet,
-    guest_subnet: collected.guest_subnet,
-    mgmt_vlan: collected.mgmt_vlan,
-    guest_vlan: collected.guest_vlan,
-    hotspot_dns_name: collected.hotspot_dns_name,
-    wlan_ssid: collected.wlan_ssid,
-  };
-  console.log('✅ Configuration collected\n');
-
-  console.log('Step 3/3 — Fetching first-boot script...');
-  let registrationToken = registrationTokenFlag;
-  if (!registrationToken) {
-    const created = await client.createRegistrationToken(siteId as string, vendorType, nickname);
-    registrationToken = created.registration_token;
-    console.log(`✅ Registration token created (expires ${created.expires_at ?? 'see owner UI'})`);
-  }
-  const script = await client.generateFirstBootScript(
-    siteId ?? '',
-    vendorType,
-    registrationToken,
-    routerConfig,
-    nickname
-  );
-
-  if (outPath === '-') {
-    console.log(script);
-    return;
-  }
-  writeFileSync(outPath, script);
-  console.log(`✅ First-boot script saved to ${outPath}\n`);
-  console.log('Apply it to the unconfigured router by hand:');
-  console.log('  1. Connect laptop to any LAN port on the router');
-  console.log('  2. MikroTik: Winbox → Neighbors → double-click router by MAC address (no WinBox? download it free from https://mikrotik.com/download/winbox)');
-  console.log('  3. System → Scripts → Add → Name: wifi-connect-firstboot (paste/import the saved file)');
-  console.log('  4. Run: /system script run wifi-connect-firstboot');
-  console.log('  5. Router reboots and serves DHCP (MikroTik default 192.168.88.1)');
-  console.log('  6. Then bootstrap over SSH:');
-  console.log(`     wifi-connect-agent install --vendor-type=${vendorType} --site-id=${siteId ?? '<site-id>'} --router-ip=192.168.88.1 --email=<your email>`);
-}
-
 async function cmdBackup(args: string[]): Promise<void> {
   const routerIp = args.find((a) => a.startsWith('--router-ip='))?.split('=')[1];
   const sshUsername = args.find((a) => a.startsWith('--ssh-username='))?.split('=')[1];
@@ -637,15 +527,14 @@ the web app). Provide --email=<email> (password is prompted securely), set
 WIFI_CONNECT_EMAIL/WIFI_CONNECT_PASSWORD, or pass --session-token=<token>.
 Nothing is stored to disk. MANUAL setup (owner UI generated code + scripts)
 works without this CLI — the CLI just automates backup, token creation,
-first-boot script fetch, script install over SSH, and verification.
+token creation, script install over SSH, and verification.
 
 Usage: wifi-connect-agent <command> [options]
 
 Commands:
   login         Validate your WiFi Connect login
   discover      Scan local network for routers (finds router IP automatically)
-  install       Install WiFi Connect on a router (AI-guided; SSH bootstrap, first-boot fallback script if unreachable)
-  first-boot    Fetch the first-boot script for a brand-new router (saved to a file; apply via Winbox MAC-connect)
+  install       Install WiFi Connect on a router (AI-guided; SSH install of the setup script)
   backup        Back up router configuration before changes
   verify        Check router status for a site
   status        Check WiFi Connect API health (no login needed)
@@ -659,8 +548,6 @@ Examples:
   wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --email=owner@example.com
   wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --router-ip=192.168.88.1 --email=owner@example.com
   wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --depth=advanced --mgmt-vlan=10 --guest-vlan=20 --email=owner@example.com
-  wifi-connect-agent first-boot --vendor-type=mikrotik --site-id=<site-id> --email=owner@example.com
-  wifi-connect-agent first-boot --vendor-type=mikrotik --site-id=<site-id> --out=- --email=owner@example.com
   wifi-connect-agent run-stage --vendor-type=mikrotik --site-id=<site-id> --stage=recovery
   wifi-connect-agent verify --site-id=<site-id> --email=owner@example.com
   wifi-connect-agent list-skills
@@ -679,12 +566,6 @@ Install options:
   --api-base=<url>          API base URL
   --<config-field>=<value>  Any config field from metadata.yaml (e.g., --mgmt-vlan=10)
 
-First-boot options:
-  --vendor-type=<type>      Router vendor (default: mikrotik)
-  --site-id=<id>            Site ID (required unless --registration-token is given)
-  --nickname=<name>         Router nickname (default: "First-boot <vendor-type>")
-  --registration-token=<t>  Reuse an existing registration token instead of creating one
-  --out=<file>              Output file (default: wifi-connect-firstboot.rsc; "-": print to stdout)
 `);
 }
 

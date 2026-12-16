@@ -30,7 +30,6 @@ export interface InstallResult {
   success: boolean;
   credentialSecret?: string;
   backupFile?: string;
-  firstBootScriptGenerated?: boolean;
   errors: string[];
   warnings: string[];
 }

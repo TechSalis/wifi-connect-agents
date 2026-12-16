@@ -41,13 +41,13 @@ config_fields:
   advanced: true
 
 ai_agent_guidance:
-  first_boot:
+  setup_script:
     description: "For initial generic HTTP router setup (SSID discovery, registration, agent install)"
     method: "http_api"
     steps:
       - "Ensure the machine running the script can reach the router's HTTP API"
       - "Set ROUTER_API and ROUTER_TOKEN environment variables"
-      - "Run the first-boot script: bash wifi-connect-generic-firstboot.sh"
+      - "Run the bootstrap script: bash wifi-connect-generic-bootstrap.sh"
       - "Script discovers SSIDs, registers router, downloads and starts the agent"
   bootstrap:
     description: "For already configured generic HTTP router"
