@@ -1,5 +1,5 @@
 {
-  "$schema": "https://json-schema.org/draft/2024-03/schema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WiFi Connect Router Skill Metadata",
   "description": "Schema for router/AP lifecycle skills: onboarding, configuration, operations, recovery",
   "type": "object",
@@ -82,7 +82,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["ssh_username", "ssh_password", "ssh_key", "controller_api_key", "controller_url", "web_ui_username", "web_ui_password", "api_token", "api_base_url"]
+        "enum": ["ssh_username", "ssh_password", "ssh_key", "controller_api_key", "controller_url", "controller_username", "controller_password", "site_name", "router_ip", "admin_username", "admin_password", "web_ui_username", "web_ui_password", "api_token", "api_base_url"]
       },
       "description": "Credentials the admin must provide"
     },
@@ -103,6 +103,29 @@
         "required": ["name", "label", "type", "required"]
       },
       "description": "Configuration fields the admin fills in during setup"
+    },
+    "ai_agent_guidance": {
+      "type": "object",
+      "description": "Human/agent-readable lifecycle guidance for first-boot, bootstrap, and check-in behaviour",
+      "properties": {
+        "first_boot": { "$ref": "#/$defs/ai_agent_stage" },
+        "bootstrap": { "$ref": "#/$defs/ai_agent_stage" },
+        "check_in_interval": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "ai_agent_stage": {
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "method": { "type": "string" },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "ssh_after_first_boot": { "type": "string" }
+      },
+      "required": ["description", "method", "steps"],
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

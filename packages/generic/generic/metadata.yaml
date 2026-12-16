@@ -4,7 +4,7 @@ version: 1.0.0
 router_type: generic
 description: 'Configures any router with an HTTP API for WiFi Connect: client management,
   captive portal, and usage reporting via REST endpoints'
-management_method: http
+management_method: generic_http
 supports_ap: false
 supports_vlans: false
 supports_captive_portal: false

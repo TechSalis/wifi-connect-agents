@@ -7,7 +7,7 @@ steps:
     headers:
       - "Authorization: Bearer {{api_token}}"
     body:
-      name: "{{wlan_ssid}}
+      name: "{{wlan_ssid}}"
       enabled: true
       security: "wpa2_psk"
       password: "{{wlan_password}}"

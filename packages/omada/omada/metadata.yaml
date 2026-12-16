@@ -4,7 +4,7 @@ version: 1.0.0
 router_type: omada
 description: 'Configures a TP-Link Omada SDN network for WiFi Connect: SSIDs, VLANs,
   captive portal, and agent deployment via Omada Controller API'
-management_method: api
+management_method: controller_api
 supports_ap: true
 supports_vlans: true
 supports_captive_portal: true

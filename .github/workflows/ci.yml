@@ -14,19 +14,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-      - run: npm ci
+      - name: Install validation deps
+        run: npm install --no-save ajv yaml
       - name: Validate YAML skill files
         run: |
-          npx yq eval '.' packages/*/*/metadata.yaml > /dev/null && echo "metadata.yaml valid"
-          find packages -name '*.yaml' -not -path '*/dist/*' -exec npx yq eval '.' {} \; > /dev/null && echo "All YAML files valid"
+          node -e "
+            const fs = require('fs');
+            const { parse } = require('yaml');
+            const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+              e.isDirectory() ? walk(dir + '/' + e.name) : [dir + '/' + e.name]);
+            const files = walk('packages').filter((f) => f.endsWith('.yaml'));
+            for (const f of files) parse(fs.readFileSync(f, 'utf8'));
+            console.log('All ' + files.length + ' YAML files valid');
+          "
       - name: Validate metadata schema
         run: |
           node -e "
-            const Ajv = require('ajv');
+            const Ajv2020 = require('ajv/dist/2020').default;
             const fs = require('fs');
             const schema = JSON.parse(fs.readFileSync('metadata.schema.json', 'utf8'));
-            const ajv = new Ajv();
+            const ajv = new Ajv2020();
             const validate = ajv.compile(schema);
             const files = fs.readdirSync('packages', {recursive: true}).filter(f => f.endsWith('metadata.yaml'));
             for (const f of files) {
