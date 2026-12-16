@@ -1,7 +1,7 @@
 name: TP-Link Standalone Setup
 vendor: tp-link
 version: 1.0.0
-router_type: tp-link
+vendor_type: tp-link
 description: 'Configures TP-Link standalone routers and APs for WiFi Connect: guest
   network, captive portal, and agent deployment via web UI'
 management_method: controller_api

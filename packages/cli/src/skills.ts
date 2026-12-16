@@ -1,6 +1,4 @@
-import type { VendorType, VendorDefinition } from '@wificonnect/contracts';
-import { getVendorDefinition, listVendorTypes } from '@wificonnect/contracts';
-import type { InstallContext, InstallResult } from './base';
+import type { VendorType, InstallContext, InstallResult } from './base';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -19,7 +17,7 @@ export interface SkillMetadata {
   name: string;
   vendor: string;
   version: string;
-  router_type: string;
+  vendor_type: string;
   description: string;
   management_method: string;
   supports_ap: boolean;
@@ -30,16 +28,6 @@ export interface SkillMetadata {
   config_fields: ConfigField[];
   commands: Record<string, string>;
   command_stages?: Record<string, 'onboarding' | 'configuration' | 'operations' | 'recovery'>;
-}
-
-export interface RouterTypeInfo {
-  vendorType: VendorType;
-  displayName: string;
-  managementMethod: 'ssh' | 'api' | 'http' | 'local';
-  supportsAp: boolean;
-  supportsVlans: boolean;
-  supportsCaptivePortal: boolean;
-  discoveryDescription: string;
 }
 
 export interface SkillInstaller {
@@ -94,16 +82,24 @@ skillRegistry.register(new UnifiInstaller());
 skillRegistry.register(new TpLinkInstaller());
 
 function loadMetadata(vendorType: VendorType): SkillMetadata | null {
-  try {
-    // Try to load from the agents/packages/<vendor>/<vendor>/metadata.yaml path
-    const metadataPath = path.resolve(__dirname, '..', '..', '..', '..', 'agents', 'packages', vendorType, vendorType, 'metadata.yaml');
-    if (fs.existsSync(metadataPath)) {
-      const yaml = require('js-yaml');
-      const content = fs.readFileSync(metadataPath, 'utf-8');
-      return yaml.load(content) as SkillMetadata;
+  // Bundled copies live in packages/cli/metadata/<vendor>.yaml (created by
+  // the prebuild copy step from the canonical skill packages) so the
+  // installed CLI works standalone. The canonical repo path is tried too
+  // for running from a source checkout without a build.
+  const candidates = [
+    path.join(__dirname, '..', 'metadata', `${vendorType}.yaml`),
+    path.resolve(__dirname, '..', '..', '..', 'packages', vendorType, vendorType, 'metadata.yaml'),
+  ];
+  for (const metadataPath of candidates) {
+    try {
+      if (fs.existsSync(metadataPath)) {
+        const yaml = require('js-yaml');
+        const content = fs.readFileSync(metadataPath, 'utf-8');
+        return yaml.load(content) as SkillMetadata;
+      }
+    } catch (e) {
+      console.warn(`Failed to load metadata for ${vendorType}:`, e instanceof Error ? e.message : String(e));
     }
-  } catch (e) {
-    console.warn(`Failed to load metadata for ${vendorType}:`, e instanceof Error ? e.message : String(e));
   }
   return null;
 }

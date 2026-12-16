@@ -1,6 +1,6 @@
 name: "TP-Link Omada Baseline"
 vendor: "omada"
-router_type: "omada"
+vendor_type: "omada"
 version: "1.0.0"
 description: "Default Omada site configuration for WiFi Connect"
 applies_to: "omada_controller"

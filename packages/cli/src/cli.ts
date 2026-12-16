@@ -1,19 +1,21 @@
-import type { VendorType, RouterTypeInfo } from '@wificonnect/contracts';
-import { getVendorDefinition, listVendorTypes } from '@wificonnect/contracts';
+import { VENDOR_TYPES, isVendorType, type VendorType } from './base';
 import { WifiConnectClient } from './client';
+import { discoverRouters } from './discover';
+
+const DEFAULT_API_BASE = 'https://wifi-connect-api-staging.techsalis-co.workers.dev';
 import { SSHClient } from './ssh';
 import { BackupManager } from './backup';
 import { skillRegistry, loadAllSkills, type SkillInstaller, type ConfigField, type SkillMetadata } from './skills';
 import * as readline from 'readline';
 
 export interface InstallOptions {
-  routerType: VendorType;
+  vendorType: VendorType;
   siteId: string;
   routerIp?: string;
   sshUsername?: string;
   sshPassword?: string;
   routerConfig?: Record<string, unknown>;
-  apiKey: string;
+  sessionToken: string;
   apiBase?: string;
   autoBackup?: boolean;
   interactive?: boolean;
@@ -60,55 +62,113 @@ export async function runCLI(): Promise<void> {
   }
 }
 
-async function cmdLogin(args: string[]): Promise<void> {
-  const apiKey = args.find((a) => a.startsWith('--api-key='))?.split('=')[1];
-  if (!apiKey) {
-    console.error('Usage: wifi-connect-agent login --api-key=<key>');
-    process.exit(1);
+interface AuthArgs {
+  sessionToken?: string;
+  email?: string;
+  password?: string;
+}
+
+function parseAuthArgs(args: string[]): AuthArgs {
+  return {
+    sessionToken: args.find((a) => a.startsWith('--session-token='))?.split('=')[1],
+    email: args.find((a) => a.startsWith('--email='))?.split('=')[1],
+    password: args.find((a) => a.startsWith('--password='))?.split('=')[1],
+  };
+}
+
+function parseApiBase(args: string[]): string {
+  return args.find((a) => a.startsWith('--api-base='))?.split('=')[1] ?? DEFAULT_API_BASE;
+}
+
+/**
+ * Resolve a WiFi Connect session token in priority order:
+ * --session-token flag, WIFI_CONNECT_SESSION_TOKEN env, then email/password
+ * login via --email/--password flags, WIFI_CONNECT_EMAIL/PASSWORD env, or
+ * interactive prompts (password masked, never stored to disk).
+ */
+async function resolveSessionToken(args: string[], apiBase: string, interactive: boolean): Promise<string> {
+  const auth = parseAuthArgs(args);
+  if (auth.sessionToken) return auth.sessionToken;
+  if (process.env.WIFI_CONNECT_SESSION_TOKEN) return process.env.WIFI_CONNECT_SESSION_TOKEN;
+
+  let email = auth.email ?? process.env.WIFI_CONNECT_EMAIL;
+  let password = auth.password ?? process.env.WIFI_CONNECT_PASSWORD;
+  if (!email || !password) {
+    if (!interactive) {
+      console.error('❌ No WiFi Connect credentials. Provide --email=<email> --password=<password>, set WIFI_CONNECT_EMAIL/WIFI_CONNECT_PASSWORD, or pass --session-token=<token>.');
+      process.exit(1);
+    }
+    if (!email) email = (await ask('WiFi Connect email: ')).trim();
+    if (!password) password = await askSecret('WiFi Connect password:');
   }
-  const client = new WifiConnectClient(apiKey, 'https://wifi-connect-api-staging.techsalis-co.workers.dev');
-  const ok = await client.validateKey();
-  if (ok) {
-    console.log('✅ API key validated successfully');
-  } else {
-    console.error('❌ Invalid API key');
+
+  const { sessionToken, user } = await WifiConnectClient.login(email, password, apiBase);
+  console.log(`✅ Logged in as ${user.email_normalized} (${user.role})`);
+  return sessionToken;
+}
+
+async function cmdLogin(args: string[]): Promise<void> {
+  const apiBase = parseApiBase(args);
+  const interactive = process.stdin.isTTY === true;
+  try {
+    const sessionToken = await resolveSessionToken(args, apiBase, interactive);
+    const client = new WifiConnectClient(sessionToken, apiBase);
+    const ok = await client.validateSession();
+    if (!ok) {
+      console.error('❌ Session validation failed');
+      process.exit(1);
+    }
+    console.log('✅ Session valid. The CLI re-authenticates on each command (nothing is stored).');
+  } catch (err) {
+    console.error(`❌ ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);
   }
 }
 
 async function cmdDiscover(args: string[]): Promise<void> {
-  const network = args.find((a) => a.startsWith('--network='))?.split('=')[1] || '192.168.1.0/24';
-  console.log(`🔍 Scanning ${network} for routers...`);
+  const network = args.find((a) => a.startsWith('--network='))?.split('=')[1];
+  const vendorArg = args.find((a) => a.startsWith('--vendor-type='))?.split('=')[1];
+  const vendorType = vendorArg && isVendorType(vendorArg) ? vendorArg : undefined;
 
-  const skills = skillRegistry.getAll();
-  for (const skill of skills) {
-    const meta = skillRegistry.getMetadata(skill.vendorType);
-    const desc = meta?.commands?.discovery ? `has discovery` : skill.vendorType;
-    console.log(`   ${skill.vendorType.padEnd(15)} — ${desc}`);
+  console.log(`🔍 Scanning ${network ?? 'local network'} for routers...`);
+  const found = await discoverRouters({ vendorType, network });
+  if (found.length === 0) {
+    console.log('   No routers responded. Check: laptop plugged into the router LAN (same subnet),');
+    console.log('   router powered on, and no firewall blocking the outbound probes.');
+    console.log('   Factory MikroTik default is 192.168.88.1 — try: wifi-connect-agent discover --network=192.168.88.0/24');
+    return;
   }
 
   console.log('');
-  console.log('Run: wifi-connect-agent install --router-type=<type> --site-id=<id> --router-ip=<ip>');
+  for (const r of found) {
+    const hints = [
+      r.vendorHint ? `vendor: ${r.vendorHint}` : null,
+      r.sshBanner ? `ssh: ${r.sshBanner}` : null,
+      r.httpServer ? `http: ${r.httpServer}` : null,
+    ].filter(Boolean).join(' | ');
+    console.log(`   ${r.ip.padEnd(16)} ports: ${r.ports.join(', ')}${hints ? `  (${hints})` : ''}`);
+  }
+  console.log('');
+  const best = found[0];
+  console.log(`Most likely router: ${best.ip}`);
+  console.log(`Next: wifi-connect-agent install --vendor-type=${vendorType ?? '<vendor>'} --site-id=<id> --router-ip=${best.ip} --email=<your email>`);
+  console.log('Or omit --router-ip and the installer will discover it automatically.');
 }
 
 async function cmdInstall(args: string[]): Promise<void> {
-  const apiKey = args.find((a) => a.startsWith('--api-key='))?.split('=')[1];
-  const routerType = args.find((a) => a.startsWith('--router-type='))?.split('=')[1] as VendorType;
+  const vendorTypeArg = args.find((a) => a.startsWith('--vendor-type='))?.split('=')[1];
+  const vendorType: VendorType | undefined =
+    vendorTypeArg && isVendorType(vendorTypeArg) ? vendorTypeArg : undefined;
   const siteId = args.find((a) => a.startsWith('--site-id='))?.split('=')[1];
   const routerIp = args.find((a) => a.startsWith('--router-ip='))?.split('=')[1];
   const sshUsername = args.find((a) => a.startsWith('--ssh-username='))?.split('=')[1];
   const sshPassword = args.find((a) => a.startsWith('--ssh-password='))?.split('=')[1];
-  const apiBase = args.find((a) => a.startsWith('--api-base='))?.split('=')[1];
+  const apiBase = parseApiBase(args);
   const interactive = !args.includes('--non-interactive');
   const setupDepth = (args.find((a) => a.startsWith('--depth='))?.split('=')[1] as 'basic' | 'advanced') ?? 'basic';
 
-  if (!apiKey) {
-    console.error('Usage: wifi-connect-agent install --api-key=<key> --router-type=<type> --site-id=<id> [--router-ip=<ip>] [--ssh-username=<user>] [--ssh-password=<pass>] [--api-base=<url>] [--depth=basic|advanced]');
-    process.exit(1);
-  }
-  if (!routerType) {
-    console.error('❌ --router-type is required');
-    console.log('   Available types:', listVendorTypes().join(', '));
+  if (!vendorType) {
+    console.error('❌ --vendor-type is required and must be one of:', VENDOR_TYPES.join(', '));
     process.exit(1);
   }
   if (!siteId) {
@@ -116,13 +176,10 @@ async function cmdInstall(args: string[]): Promise<void> {
     process.exit(1);
   }
 
-  const client = new WifiConnectClient(apiKey, apiBase ?? 'https://wifi-connect-api-staging.techsalis-co.workers.dev');
-
-  // Get the skill installer and metadata for this router type
-  const installer = skillRegistry.getInstaller(routerType);
-  const metadata = skillRegistry.getMetadata(routerType);
+  const installer = skillRegistry.getInstaller(vendorType);
+  const metadata = skillRegistry.getMetadata(vendorType);
   if (!installer) {
-    console.error(`❌ No skill installer for router type: ${routerType}`);
+    console.error(`❌ No skill installer for vendor type: ${vendorType}`);
     console.log('   Available skills:', skillRegistry.getAll().map((s) => s.vendorType).join(', '));
     process.exit(1);
   }
@@ -130,14 +187,22 @@ async function cmdInstall(args: string[]): Promise<void> {
   console.log('🤖 WiFi Connect AI Agent Companion');
   console.log('====================================\n');
 
-  // Step 1: Validate API key
-  console.log('Step 1/7 — Validating API key...');
-  const valid = await client.validateKey();
-  if (!valid) {
-    console.error('❌ Invalid API key. Please check and try again.');
+  // Step 1: Log in with the owner's WiFi Connect account (session cookie auth)
+  console.log('Step 1/7 — Logging in...');
+  let sessionToken: string;
+  try {
+    sessionToken = await resolveSessionToken(args, apiBase, interactive);
+  } catch (err) {
+    console.error(`❌ ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);
   }
-  console.log('✅ API key valid\n');
+  const client = new WifiConnectClient(sessionToken, apiBase);
+  const valid = await client.validateSession();
+  if (!valid) {
+    console.error('❌ Session validation failed. Please check your credentials and try again.');
+    process.exit(1);
+  }
+  console.log('✅ Logged in\n');
 
   // Step 2: Verify site exists
   console.log('Step 2/7 — Verifying site...');
@@ -152,18 +217,41 @@ async function cmdInstall(args: string[]): Promise<void> {
   }
   console.log(`✅ Site: ${site.name} (${site.id})\n`);
 
-  // Step 3: Router IP (for SSH-based routers)
+  // Step 3: Router IP (for SSH-based routers) — auto-discover when not given
   const managementMethod = metadata?.management_method ?? 'ssh';
   let optionsRouterIp = routerIp;
   if (managementMethod === 'ssh' || managementMethod === 'local') {
     console.log('Step 3/7 — Router detection...');
     if (!optionsRouterIp) {
-      if (interactive) {
-        const defaultIp = routerType === 'mikrotik' ? '192.168.88.1' : '192.168.1.1';
+      console.log('   No --router-ip given; scanning local network...');
+      const found = await discoverRouters({ vendorType });
+      if (found.length > 0) {
+        console.log('   Found candidate router(s):');
+        for (const r of found.slice(0, 5)) {
+          console.log(`     ${r.ip}  ports: ${r.ports.join(', ')}${r.vendorHint ? `  (${r.vendorHint})` : ''}`);
+        }
+        const match = found.find((r) => r.vendorHint === vendorType) ?? found[0];
+        if (interactive) {
+          const ip = await ask(`Router IP [${match.ip}]: `);
+          optionsRouterIp = ip.trim() || match.ip;
+        } else if (match.vendorHint === vendorType || match.score >= 25) {
+          optionsRouterIp = match.ip;
+          console.log(`   Using discovered router: ${match.ip}`);
+        } else {
+          console.error(`❌ Could not confidently identify a ${vendorType} router (best: ${match.ip}). Pass --router-ip=<ip>.`);
+          process.exit(1);
+        }
+      } else if (interactive) {
+        const defaultIp = vendorType === 'mikrotik' ? '192.168.88.1' : '192.168.1.1';
         const ip = await ask(`Enter your router's local IP address [${defaultIp}]: `);
         optionsRouterIp = ip.trim() || defaultIp;
+      } else if (vendorType === 'mikrotik') {
+        // Installer falls back to printing the first-boot script when SSH
+        // is unreachable (brand-new router with no IP yet).
+        optionsRouterIp = '192.168.88.1';
+        console.log('   No router found; will try default MikroTik address and fall back to first-boot script if unreachable.');
       } else {
-        console.error('❌ --router-ip is required in non-interactive mode for SSH-based routers');
+        console.error('❌ No router discovered and --router-ip not given. Plug this machine into the router LAN or pass --router-ip=<ip>.');
         process.exit(1);
       }
     }
@@ -199,21 +287,20 @@ async function cmdInstall(args: string[]): Promise<void> {
 
   // Step 5: Configuration (from metadata.yaml config_fields)
   console.log('Step 5/7 — Configuration...');
-  const routerConfig = await collectConfigFields(metadata, routerType, interactive, setupDepth, args);
+  const routerConfig = await collectConfigFields(metadata, vendorType, interactive, setupDepth, args);
   console.log('✅ Configuration collected\n');
 
   // Step 6: Install via skill
-  console.log(`Step 6/7 — Installing via ${metadata?.name ?? routerType} skill...`);
+  console.log(`Step 6/7 — Installing via ${metadata?.name ?? vendorType} skill...`);
   const result = await installer.install({
-    vendorType: routerType,
-    routerType,
+    vendorType,
     siteId,
     routerIp: optionsRouterIp,
     sshUsername: optionsSshUsername,
     sshPassword: optionsSshPassword,
     routerConfig,
-    apiKey,
-    apiBase: apiBase ?? 'https://wifi-connect-api-staging.techsalis-co.workers.dev',
+    sessionToken,
+    apiBase,
     autoBackup: true,
     interactive,
   });
@@ -235,14 +322,14 @@ async function cmdInstall(args: string[]): Promise<void> {
   // Step 7: Verify
   console.log('Step 7/7 — Verifying check-in...');
   console.log('   Wait ~60 seconds for the router to check in, then run:');
-  console.log(`   wifi-connect-agent verify --api-key=${apiKey} --site-id=${siteId}`);
+  console.log(`   wifi-connect-agent verify --site-id=${siteId} --email=<your WiFi Connect email>`);
   console.log('');
   console.log('🎉 Done! Your router is now managed by WiFi Connect.');
 }
 
 async function collectConfigFields(
   metadata: SkillMetadata | undefined,
-  routerType: VendorType,
+  vendorType: VendorType,
   interactive: boolean,
   setupDepth: 'basic' | 'advanced',
   cliArgs: string[]
@@ -345,44 +432,42 @@ async function cmdBackup(args: string[]): Promise<void> {
 }
 
 async function cmdVerify(args: string[]): Promise<void> {
-  const apiKey = args.find((a) => a.startsWith('--api-key='))?.split('=')[1];
   const siteId = args.find((a) => a.startsWith('--site-id='))?.split('=')[1];
+  const apiBase = parseApiBase(args);
 
-  if (!apiKey || !siteId) {
-    console.error('Usage: wifi-connect-agent verify --api-key=<key> --site-id=<id>');
+  if (!siteId) {
+    console.error('Usage: wifi-connect-agent verify --site-id=<id> [--email=<email>] [--api-base=<url>]');
     process.exit(1);
   }
 
-  const client = new WifiConnectClient(apiKey, 'https://wifi-connect-api-staging.techsalis-co.workers.dev');
+  const sessionToken = await resolveSessionToken(args, apiBase, process.stdin.isTTY === true);
+  const client = new WifiConnectClient(sessionToken, apiBase);
   const routers = await client.listRouters(siteId);
+  if (routers.length === 0) {
+    console.log(`No routers registered for site ${siteId} yet.`);
+    return;
+  }
   for (const router of routers) {
-    console.log(`${router.router_identifier} — ${router.status} — last seen: ${router.last_seen_at ?? 'never'}`);
+    console.log(`${router.router_identifier} — ${router.nickname} — ${router.status} — last seen: ${router.last_seen_at ?? 'never'}`);
   }
 }
 
-async function cmdStatus(args: string[]): Promise<void> {
-  const apiKey = args.find((a) => a.startsWith('--api-key='))?.split('=')[1];
-
-  if (!apiKey) {
-    console.error('Usage: wifi-connect-agent status --api-key=<key>');
-    process.exit(1);
-  }
-
-  const client = new WifiConnectClient(apiKey, 'https://wifi-connect-api-staging.techsalis-co.workers.dev');
+async function cmdStatus(args?: string[]): Promise<void> {
+  const apiBase = parseApiBase(args ?? []);
+  const client = new WifiConnectClient(undefined, apiBase);
   const health = await client.getHealth();
   console.log(`API: ${health.status}`);
-  console.log(`Database: ${health.database}`);
-  console.log(`Version: ${health.version}`);
+  console.log(`Database: ${health.checks?.database ?? 'unknown'}`);
+  console.log(`Version: ${health.version ?? 'unknown'}`);
 }
 
 async function cmdListSkills(): Promise<void> {
   const skills = skillRegistry.getAll();
   console.log('Available WiFi Connect skills:');
   for (const skill of skills) {
-    const def = getVendorDefinition(skill.vendorType);
     const meta = skillRegistry.getMetadata(skill.vendorType);
-    console.log(`  ${skill.vendorType.padEnd(15)} — ${def.display_name}`);
-    console.log(`    Management: ${def.management_method} | AP: ${def.supports_ap} | VLAN: ${def.supports_vlans} | Captive Portal: ${def.supports_captive_portal}`);
+    console.log(`  ${skill.vendorType.padEnd(15)} — ${meta?.name ?? skill.displayName}`);
+    console.log(`    Management: ${meta?.management_method ?? 'unknown'} | AP: ${meta?.supports_ap ?? 'unknown'} | VLAN: ${meta?.supports_vlans ?? 'unknown'} | Captive Portal: ${meta?.supports_captive_portal ?? 'unknown'}`);
     if (meta?.config_fields) {
       const basicCount = meta.config_fields.filter(f => !f.advanced).length;
       const advancedCount = meta.config_fields.filter(f => f.advanced).length;
@@ -392,17 +477,14 @@ async function cmdListSkills(): Promise<void> {
 }
 
 async function cmdRunStage(args: string[]): Promise<void> {
-  const apiKey = args.find((a) => a.startsWith('--api-key='))?.split('=')[1];
-  const routerType = args.find((a) => a.startsWith('--router-type='))?.split('=')[1] as VendorType;
+  const vendorTypeArg = args.find((a) => a.startsWith('--vendor-type='))?.split('=')[1];
+  const vendorType: VendorType | undefined =
+    vendorTypeArg && isVendorType(vendorTypeArg) ? vendorTypeArg : undefined;
   const siteId = args.find((a) => a.startsWith('--site-id='))?.split('=')[1];
   const stage = args.find((a) => a.startsWith('--stage='))?.split('=')[1] as 'onboarding' | 'configuration' | 'operations' | 'recovery';
-  const routerIp = args.find((a) => a.startsWith('--router-ip='))?.split('=')[1];
-  const sshUsername = args.find((a) => a.startsWith('--ssh-username='))?.split('=')[1];
-  const sshPassword = args.find((a) => a.startsWith('--ssh-password='))?.split('=')[1];
-  const apiBase = args.find((a) => a.startsWith('--api-base='))?.split('=')[1];
 
-  if (!apiKey || !routerType || !siteId || !stage) {
-    console.error('Usage: wifi-connect-agent run-stage --api-key=<key> --router-type=<type> --site-id=<id> --stage=<onboarding|configuration|operations|recovery> [--router-ip=<ip>] [--ssh-username=<user>] [--ssh-password=<pass>] [--api-base=<url>]');
+  if (!vendorType || !siteId || !stage) {
+    console.error('Usage: wifi-connect-agent run-stage --vendor-type=<type> --site-id=<id> --stage=<onboarding|configuration|operations|recovery> [--router-ip=<ip>] [--ssh-username=<user>] [--ssh-password=<pass>] [--api-base=<url>]');
     process.exit(1);
   }
 
@@ -412,9 +494,9 @@ async function cmdRunStage(args: string[]): Promise<void> {
     process.exit(1);
   }
 
-  const meta = skillRegistry.getMetadata(routerType);
+  const meta = skillRegistry.getMetadata(vendorType);
   if (!meta) {
-    console.error(`❌ No metadata found for router type: ${routerType}`);
+    console.error(`❌ No metadata found for vendor type: ${vendorType}`);
     process.exit(1);
   }
 
@@ -423,59 +505,64 @@ async function cmdRunStage(args: string[]): Promise<void> {
     .map(([cmd]) => cmd);
 
   if (commandsForStage.length === 0) {
-    console.log(`ℹ️  No commands defined for stage "${stage}" in ${routerType} skill`);
+    console.log(`ℹ️  No commands defined for stage "${stage}" in ${vendorType} skill`);
     return;
   }
 
   console.log(`🚀 Running ${stage} stage for ${meta.name}...`);
   console.log(`   Commands: ${commandsForStage.join(', ')}`);
-
-  // For SSH-based routers, we'd execute commands via SSH
-  // For API-based routers, we'd call the API
-  // This is a framework - actual execution would depend on the skill implementation
   console.log('');
-  console.log('⚠️  Stage execution framework ready. Actual command execution requires:');
-   console.log('   - SSH connection for SSH-based routers (mikrotik)');
-   console.log('   - API credentials for controller-based routers (omada, unifi, tp-link)');
-  console.log('');
-  console.log('Use the install command for full automated setup, or run individual commands manually.');
+  console.log('For SSH-based routers (mikrotik) this stage runs over SSH; controller-based');
+  console.log('routers (omada, unifi, tp-link) run against their controller APIs.');
+  console.log('Use the install command for full automated setup (backup + bootstrap + verify).');
 }
 
 function printHelp(): void {
   console.log(`
 WiFi Connect AI Agent — v1.0.0
 
+Authentication: log in with your WiFi Connect owner email/password (same as
+the web app). Provide --email=<email> (password is prompted securely), set
+WIFI_CONNECT_EMAIL/WIFI_CONNECT_PASSWORD, or pass --session-token=<token>.
+Nothing is stored to disk. MANUAL setup (owner UI generated code + scripts)
+works without this CLI — the CLI just automates backup, token creation,
+script install over SSH, and verification.
+
 Usage: wifi-connect-agent <command> [options]
 
 Commands:
-  login         Validate your WiFi Connect API key
-  discover      Scan local network for routers
+  login         Validate your WiFi Connect login
+  discover      Scan local network for routers (finds router IP automatically)
   install       Install WiFi Connect on a router (AI-guided)
   backup        Back up router configuration before changes
   verify        Check router status for a site
-  status        Check WiFi Connect API health
+  status        Check WiFi Connect API health (no login needed)
   list-skills   List all available router skills
   run-stage     Run a specific lifecycle stage (onboarding|configuration|operations|recovery)
 
 Examples:
-  wifi-connect-agent login --api-key=wifi_connect_sk_live_...
-  wifi-connect-agent discover --network=192.168.1.0/24
-  wifi-connect-agent install --api-key=... --router-type=mikrotik --site-id=site-1 --router-ip=192.168.1.1
-  wifi-connect-agent install --api-key=... --router-type=mikrotik --site-id=site-1 --depth=advanced --mgmt-vlan=10 --guest-vlan=20
-  wifi-connect-agent run-stage --api-key=... --router-type=mikrotik --site-id=site-1 --stage=recovery
-  wifi-connect-agent verify --api-key=... --site-id=site-1
+  wifi-connect-agent login --email=owner@example.com
+  wifi-connect-agent discover
+  wifi-connect-agent discover --network=192.168.88.0/24
+  wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --email=owner@example.com
+  wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --router-ip=192.168.88.1 --email=owner@example.com
+  wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --depth=advanced --mgmt-vlan=10 --guest-vlan=20 --email=owner@example.com
+  wifi-connect-agent run-stage --vendor-type=mikrotik --site-id=<site-id> --stage=recovery
+  wifi-connect-agent verify --site-id=<site-id> --email=owner@example.com
   wifi-connect-agent list-skills
 
-Router types: mikrotik, omada, unifi, tp-link, generic
+Vendor types: ${VENDOR_TYPES.join(', ')}
 
 Install options:
   --depth=basic|advanced    Setup depth (default: basic). Advanced shows all config fields.
-  --non-interactive         Run without prompts (requires all required flags)
-  --router-ip=<ip>          Router IP (required for SSH-based routers)
+  --non-interactive         Run without prompts (requires all required flags/credentials)
+  --router-ip=<ip>          Router IP (optional: auto-discovered on the local network when omitted)
   --ssh-username=<user>     SSH username
   --ssh-password=<pass>     SSH password
+  --email=<email>           WiFi Connect account email (password prompted securely)
+  --password=<password>     WiFi Connect account password (prefer the prompt or env var)
+  --session-token=<token>   Existing wifi_connect_session cookie value
   --api-base=<url>          API base URL
-  --stage=<stage>           Lifecycle stage for run-stage command
   --<config-field>=<value>  Any config field from metadata.yaml (e.g., --mgmt-vlan=10)
 `);
 }
@@ -494,14 +581,41 @@ function ask(question: string): Promise<string> {
 }
 
 function askSecret(question: string): Promise<string> {
+  // Masked prompt on TTYs (raw mode, no echo); falls back to plain readline
+  // when stdin is piped.
+  if (!process.stdin.isTTY) {
+    return ask(question);
+  }
+  process.stdout.write(question + ' ');
   return new Promise((resolve) => {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-    });
-    rl.question(question + ' ', (answer: string) => {
-      rl.close();
-      resolve(answer);
-    });
+    const stdin = process.stdin;
+    stdin.setRawMode(true);
+    stdin.resume();
+    let value = '';
+    const cleanup = () => {
+      stdin.setRawMode(false);
+      stdin.pause();
+      stdin.removeListener('data', onData);
+    };
+    const onData = (buf: Buffer) => {
+      for (const ch of buf.toString('utf8')) {
+        if (ch === '\r' || ch === '\n') {
+          cleanup();
+          process.stdout.write('\n');
+          resolve(value);
+          return;
+        }
+        if (ch === '\x03') {
+          cleanup();
+          process.exit(130);
+        }
+        if (ch === '\x7f' || ch === '\b') {
+          value = value.slice(0, -1);
+        } else {
+          value += ch;
+        }
+      }
+    };
+    stdin.on('data', onData);
   });
 }

@@ -1,4 +1,7 @@
 import { NodeSSH } from 'node-ssh';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 
 export class SSHClient {
   private ssh = new NodeSSH();
@@ -42,8 +45,15 @@ export class SSHClient {
 
   async putString(content: string, remotePath: string): Promise<void> {
     if (!this.connected) throw new Error('SSH not connected');
-    // NodeSSH doesn't have putString, use putFile with a temp file or execCommand
-    await this.ssh.execCommand(`cat > ${remotePath} << 'EOF'\n${content}\nEOF`);
+    // Upload via SFTP, not a shell heredoc: RouterOS SSH is not a unix shell
+    // (no `cat`), but its SFTP server accepts plain file uploads.
+    const tmp = path.join(os.tmpdir(), `wificonnect-upload-${Date.now()}-${Math.floor(Math.random() * 1e9)}`);
+    try {
+      fs.writeFileSync(tmp, content, 'utf8');
+      await this.ssh.putFile(tmp, remotePath);
+    } finally {
+      fs.rmSync(tmp, { force: true });
+    }
   }
 
   async isConnected(): Promise<boolean> {

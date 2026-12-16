@@ -1,7 +1,7 @@
 name: "MikroTik RouterOS Setup"
 vendor: "mikrotik"
 version: "1.0.0"
-router_type: "mikrotik"
+vendor_type: "mikrotik"
 description: "Configures a MikroTik RouterOS device for WiFi Connect: VLANs, HotSpot, captive portal, firewall, and agent script deployment"
 management_method: "ssh"
 supports_ap: true

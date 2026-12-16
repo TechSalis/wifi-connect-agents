@@ -6,7 +6,7 @@ export interface BackupResult {
   success: boolean;
   localPath?: string;
   remotePath?: string;
-  routerType?: string;
+  vendorType?: string;
   errors: string[];
   warnings: string[];
 }
@@ -33,11 +33,11 @@ export class BackupManager {
     }
 
     try {
-      // Detect router type if not provided
+      // Detect vendor type if not provided
       let detectedType = vendorType;
       if (!detectedType) {
-        detectedType = await this.detectRouterType();
-        console.log(`   Detected router type: ${detectedType}`);
+        detectedType = await this.detectVendorType();
+        console.log(`   Detected vendor type: ${detectedType}`);
       }
 
       let remoteFiles: string[] = [];
@@ -54,7 +54,7 @@ export class BackupManager {
 
       if (remoteFiles.length === 0) {
         warnings.push('No backup files were created');
-        return { success: true, routerType: detectedType, errors, warnings };
+        return { success: true, vendorType: detectedType, errors, warnings };
       }
 
       // Download backup files via SFTP
@@ -87,20 +87,20 @@ export class BackupManager {
           success: true,
           localPath: downloadedFiles[0],
           remotePath: remoteFiles[0],
-          routerType: detectedType,
+          vendorType: detectedType,
           errors,
           warnings,
         };
       } else {
         warnings.push('Backup created on router but download failed');
-        return { success: true, remotePath: remoteFiles[0], routerType: detectedType, errors, warnings };
+        return { success: true, remotePath: remoteFiles[0], vendorType: detectedType, errors, warnings };
       }
     } finally {
       await this.ssh.disconnect();
     }
   }
 
-  private async detectRouterType(): Promise<string> {
+  private async detectVendorType(): Promise<string> {
     try {
       const { stdout } = await this.ssh.runCommand(
         '/system routerboard print 2>/dev/null || cat /etc/os-release 2>/dev/null || echo "unknown"'

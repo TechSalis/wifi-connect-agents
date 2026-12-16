@@ -1,6 +1,6 @@
 name: "Generic Router Baseline"
 vendor: "generic"
-router_type: "generic"
+vendor_type: "generic"
 version: "1.0.0"
 description: "Default configuration for generic HTTP-managed routers"
 applies_to: "generic_http_api"

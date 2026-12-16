@@ -1,6 +1,6 @@
 name: "Ubiquiti UniFi Baseline"
 vendor: "unifi"
-router_type: "unifi"
+vendor_type: "unifi"
 version: "1.0.0"
 description: "Default UniFi site configuration for WiFi Connect"
 applies_to: "unifi_controller"

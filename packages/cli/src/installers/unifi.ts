@@ -1,5 +1,5 @@
 import { BaseRouterInstaller, InstallContext, InstallResult } from '../base';
-import { VendorType } from '@wificonnect/contracts';
+import type { VendorType } from '../base';
 
 export class UnifiInstaller extends BaseRouterInstaller {
   displayName = 'UniFi Controller';
@@ -18,8 +18,8 @@ export class UnifiInstaller extends BaseRouterInstaller {
 
       // Get the registration token from the API
       console.log('🔐 Creating registration token...');
-      const client = new (require('../client').WifiConnectClient)(ctx.apiKey, ctx.apiBase);
-      const { token: registrationToken, script_download_url } = await client.createRegistrationToken(ctx.siteId, ctx.vendorType, `UniFi Controller`);
+      const client = new (require('../client').WifiConnectClient)(ctx.sessionToken, ctx.apiBase);
+      const { registrationToken } = await client.createRegistrationToken(ctx.siteId, ctx.vendorType, `UniFi Controller`);
 
       // Generate the authoritative bootstrap script from the API
       console.log('📜 Generating bootstrap script from API...');
@@ -46,7 +46,6 @@ export class UnifiInstaller extends BaseRouterInstaller {
       console.log('    3. Run: node unifi-bootstrap.js');
       console.log('');
       console.log('  Or use the script download URL (requires controller to fetch from API):');
-      console.log(`    ${script_download_url}`);
       console.log('');
       console.log('--- SCRIPT START ---');
       console.log(script);

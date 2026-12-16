@@ -3,7 +3,7 @@
   "title": "WiFi Connect Router Skill Metadata",
   "description": "Schema for router/AP lifecycle skills: onboarding, configuration, operations, recovery",
   "type": "object",
-  "required": ["name", "vendor", "version", "router_type", "description", "management_method", "commands"],
+  "required": ["name", "vendor", "version", "vendor_type", "description", "management_method", "commands"],
   "properties": {
     "name": {
       "type": "string",
@@ -17,9 +17,9 @@
       "type": "string",
       "description": "Skill version (semver)"
     },
-    "router_type": {
+    "vendor_type": {
       "type": "string",
-      "description": "Database router_type value (e.g., 'mikrotik', 'ubiquiti', 'tp-link', 'generic')"
+      "description": "Database vendor_type value (e.g., 'mikrotik', 'ubiquiti', 'tp-link', 'generic')"
     },
     "description": {
       "type": "string",

@@ -1,5 +1,5 @@
 import { BaseRouterInstaller, InstallContext, InstallResult } from '../base';
-import { VendorType } from '@wificonnect/contracts';
+import type { VendorType } from '../base';
 import { SSHClient } from '../ssh';
 import { BackupManager } from '../backup';
 
@@ -32,8 +32,8 @@ export class MikroTikInstaller extends BaseRouterInstaller {
 
       // Get the registration token from the API
       console.log('🔐 Creating registration token...');
-      const client = new (require('../client').WifiConnectClient)(ctx.apiKey, ctx.apiBase);
-      const { token: registrationToken } = await client.createRegistrationToken(ctx.siteId, ctx.vendorType, `MikroTik ${ctx.routerIp}`);
+      const client = new (require('../client').WifiConnectClient)(ctx.sessionToken, ctx.apiBase);
+      const { registration_token: registrationToken } = await client.createRegistrationToken(ctx.siteId, ctx.vendorType, `MikroTik ${ctx.routerIp}`);
 
       // Generate the authoritative bootstrap script from the API
       console.log('📜 Generating bootstrap script from API...');
@@ -48,9 +48,9 @@ export class MikroTikInstaller extends BaseRouterInstaller {
       const script = await client.generateBootstrapScript(ctx.siteId, ctx.vendorType, registrationToken, routerConfig);
 
       console.log('⚙️  Importing script into router...');
-      await ssh.putString(script, '/wificonnect-bootstrap.rsc');
-      await ssh.runCommand('/system script add name=wificonnect-bootstrap source=[/file get [find name=wificonnect-bootstrap.rsc] contents]');
-      await ssh.runCommand('/system scheduler add name=wificonnect-bootstrap interval=10s start-time=startup on-event="/system script run wificonnect-bootstrap"');
+      await ssh.putString(script, '/wifi-connect-bootstrap.rsc');
+      await ssh.runCommand('/system script add name=wifi-connect-bootstrap source=[/file get [find name=wifi-connect-bootstrap.rsc] contents]');
+      await ssh.runCommand('/system scheduler add name=wifi-connect-bootstrap-run interval=10s start-time=startup on-event="/system script run wifi-connect-bootstrap"');
 
       console.log('✅ MikroTik bootstrap script installed. The router will now register itself and download the agent.');
       return {
@@ -69,8 +69,8 @@ export class MikroTikInstaller extends BaseRouterInstaller {
       console.log('🔄 Falling back to first-boot (MAC-connect) path...');
 
       try {
-        const client = new (require('../client').WifiConnectClient)(ctx.apiKey, ctx.apiBase);
-        const { token: registrationToken } = await client.createRegistrationToken(ctx.siteId, ctx.vendorType, `MikroTik ${ctx.routerIp ?? 'unconfigured'}`);
+        const client = new (require('../client').WifiConnectClient)(ctx.sessionToken, ctx.apiBase);
+        const { registration_token: registrationToken } = await client.createRegistrationToken(ctx.siteId, ctx.vendorType, `MikroTik ${ctx.routerIp ?? 'unconfigured'}`);
 
         const routerConfig = {
           mgmt_subnet: ctx.routerConfig?.mgmt_subnet,

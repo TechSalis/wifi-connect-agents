@@ -29,21 +29,32 @@ npm install -g @wificonnect/cli
 Then run the interactive setup:
 
 ```bash
-wifi-connect-agent login --api-key=<your-api-key>
-wifi-connect-agent install --router-type=mikrotik --site-id=<site-id> --router-ip=192.168.1.1
-wifi-connect-agent verify --api-key=<your-api-key> --site-id=<site-id>
+wifi-connect-agent login --email=<your WiFi Connect email>
+wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id>
+wifi-connect-agent verify --site-id=<site-id> --email=<your WiFi Connect email>
 ```
+
+The CLI logs in with the same email/password as the web app (prompted
+securely, or via `WIFI_CONNECT_EMAIL` / `WIFI_CONNECT_PASSWORD` env vars) —
+the API uses session cookies, there are no API keys. Nothing is stored to
+disk. When `--router-ip` is omitted the CLI scans the local network
+(gateway + ARP + subnet sweep, fingerprinted by Winbox/SSH/HTTP) to find
+the router; run `wifi-connect-agent discover` to preview that scan.
+
+Note: the CLI is an optional accelerator. The manual path below (owner UI
+generated code + first-boot/bootstrap scripts) is fully sufficient on its
+own — first-boot (brand-new routers) runs BEFORE bootstrap.
 
 **Advanced setup** (shows all config fields like VLANs, subnets, DNS names):
 
 ```bash
-wifi-connect-agent install --router-type=mikrotik --site-id=<site-id> --router-ip=192.168.1.1 --depth=advanced
+wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --router-ip=192.168.88.1 --depth=advanced
 ```
 
 **Non-interactive / CI mode** (provide all required flags):
 
 ```bash
-wifi-connect-agent install --router-type=mikrotik --site-id=<site-id> --router-ip=192.168.1.1 --non-interactive --mgmt-vlan=10 --guest-vlan=20 --guest-ssid=GuestWiFi
+wifi-connect-agent install --vendor-type=mikrotik --site-id=<site-id> --router-ip=192.168.88.1 --non-interactive --email=owner@example.com --mgmt-vlan=10 --guest-vlan=20 --guest-ssid=GuestWiFi
 ```
 
 The AI agent handles: **backup, configuration, registration, and verification automatically**.
@@ -51,13 +62,14 @@ It generates the authoritative bootstrap script from the API (which includes SSI
 
 ### Path 2: Manual (copy/paste script)
 
-From the WiFi Connect Owner onboarding page (Step 3):
-1. Choose your router vendor
-2. Enter minimal config (SSH username/password or controller credentials)
-3. Click "Generate Router Setup Script"
-4. Copy the Registration Token and Script Download URL
-5. Paste the script into your router's management interface
-6. Set up a scheduler to run it every 60 seconds
+From the WiFi Connect Owner onboarding page (router setup step):
+1. Choose your router vendor and enter the router nickname
+2. (Brand-new router, no IP yet) Run the first-boot script via Winbox
+   MAC-connect first; wait for the reboot (SSH then at 192.168.88.1)
+3. Copy the registration code and bootstrap script into the router
+   (MikroTik: System → Scripts → Add → `wifi-connect-bootstrap`, then run it)
+4. The bootstrap script backs up the config, registers the router, downloads
+   and installs the full agent, and sets up its own scheduler
 
 ## Skill packages
 
@@ -70,7 +82,7 @@ Each vendor package (`agents/packages/<vendor>/`) contains:
 | `validation/` | Pre-flight and post-flight checks |
 | `troubleshooting/` | Lockout recovery procedures |
 
-These are declarative definitions that AI agents and humans read to understand how to configure each router type.
+These are declarative definitions that AI agents and humans read to understand how to configure each router vendor.
 
 ### Lifecycle-aware skills
 
@@ -82,11 +94,11 @@ Each skill's `metadata.yaml` now includes:
   - `operations` — Day-2 ops (health-check, update-script)
   - `recovery` — Troubleshooting (reboot, factory-reset, lockout-recovery)
 
-This allows the CLI (or other tooling) to run only the relevant stage, e.g., `wifi-connect-agent run-stage --stage=recovery`.
+This allows the CLI (or other tooling) to run only the relevant stage, e.g., `wifi-connect-agent run-stage --vendor-type=mikrotik --site-id=<site-id> --stage=recovery`.
 
-## Supported router types
+## Supported router vendors
 
-| Type | Management | Best For |
+| Vendor type | Management | Best For |
 |------|-----------|----------|
 | mikrotik | SSH | RouterOS HotSpot (DIY, low cost) |
 | omada | Controller API | TP-Link Omada SDN Controller |
