@@ -90,7 +90,7 @@ export class MikroTikInstaller extends BaseRouterInstaller {
         console.log('=== END FIRST-BOOT SCRIPT ===');
         console.log('');
         console.log('INSTRUCTIONS:');
-        console.log('  1. Connect laptop to any LAN port (ether2-ether5) on the router');
+        console.log('  1. Connect laptop to any LAN port on the router');
         console.log('  2. Open Winbox -> Neighbors tab -> double-click router by MAC address');
         console.log('  3. System -> Scripts -> Add -> Name: wifi-connect-firstboot');
         console.log('  4. Paste the script above into Source');

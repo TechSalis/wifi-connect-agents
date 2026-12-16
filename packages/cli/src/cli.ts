@@ -519,7 +519,7 @@ async function cmdFirstBoot(args: string[]): Promise<void> {
   console.log(`✅ First-boot script saved to ${outPath}\n`);
   console.log('Apply it to the unconfigured router by hand:');
   console.log('  1. Connect laptop to any LAN port on the router');
-  console.log('  2. MikroTik: Winbox → Neighbors → double-click router by MAC address (no WinBox? download it free from https://mikrotik.com/download)');
+  console.log('  2. MikroTik: Winbox → Neighbors → double-click router by MAC address (no WinBox? download it free from https://mikrotik.com/download/winbox)');
   console.log('  3. System → Scripts → Add → Name: wifi-connect-firstboot (paste/import the saved file)');
   console.log('  4. Run: /system script run wifi-connect-firstboot');
   console.log('  5. Router reboots and serves DHCP (MikroTik default 192.168.88.1)');
