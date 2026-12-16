@@ -59,14 +59,14 @@ config_fields:
 
 ai_agent_guidance:
   setup_script:
-    description: "Single setup script for MikroTik routers — brand new (no IP, via Winbox MAC-connect) and already configured (by IP) alike"
+    description: "Single setup script for MikroTik routers — straight out of the box (shipped MikroTik default configuration: bridged LAN at 192.168.88.1 with DHCP, DHCP client on ether1), already configured, or reset without defaults (no IP configured, via Winbox Neighbors/MAC)"
     method: "winbox_mac_connect"
     steps:
       - "Plug laptop into any LAN port"
-      - "Open Winbox → Neighbors tab → double-click router by MAC address"
+      - "Open Winbox → Neighbors tab → double-click router by MAC address (link-level MNDP discovery — works when the IP is unknown or none is configured); or connect by IP 192.168.88.1 when the shipped default configuration is intact"
       - "Download wifi-connect-setup.rsc from the owner app, drag it onto the router in Winbox → Files"
       - "Terminal: /import wifi-connect-setup.rsc — or paste into System → Scripts → Add (Name: wifi-connect-setup) and run it"
-      - "Wait about a minute: script prepares LAN/SSH if missing, waits for internet, registers, installs agent"
+      - "Wait about a minute: script keeps the shipped/existing LAN, DHCP and WAN setup and fills in only what is missing, enables SSH, waits for internet, registers, installs agent"
     ssh_after_setup: "SSH works at 192.168.88.1 after setup (script enables it) — an AI agent or CLI can then connect to verify/manage"
   bootstrap:
     description: "For already configured routers with SSH access"

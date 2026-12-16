@@ -1,6 +1,6 @@
 {
   "name": "@wificonnect/cli",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "WiFi Connect CLI - AI agent companion for router setup and management",
   "main": "dist/index.js",
   "bin": {

@@ -62,17 +62,22 @@ export class MikroTikInstaller extends BaseRouterInstaller {
     } catch (err) {
       const sshErr = err instanceof Error ? err.message : String(err);
 
-      // SSH failed (likely a brand-new router with no IP yet). The CLI
-      // cannot MAC-connect, so hand the user the one-step WinBox import:
-      // the single setup script prepares LAN+SSH itself, then registers.
+      // SSH failed. MikroTik routers ship with a default configuration
+      // (bridged LAN at 192.168.88.1 with DHCP, DHCP client on ether1)
+      // but SSH is not enabled by those defaults, and a router reset
+      // without defaults may have no IP configured at all. The CLI
+      // cannot MAC-connect, so hand the user the WinBox import steps:
+      // the single setup script keeps the shipped/existing LAN, DHCP
+      // and WAN setup, fills in only what is missing, enables SSH,
+      // then registers.
       console.log(`⚠️  SSH connection failed: ${sshErr}`);
       console.log('');
-      console.log('This router cannot be reached over SSH yet. If it is brand-new (no IP address):');
+      console.log('This router cannot be reached over SSH yet. MikroTik routers normally ship with MikroTik\'s default configuration (LAN at 192.168.88.1 with DHCP, ether1 WAN DHCP client), but SSH is not enabled by those defaults — and a router reset without defaults may have no IP configured. Use WinBox:');
       console.log('  1. Connect laptop to any LAN port on the router');
-      console.log('  2. Open WinBox -> Neighbors -> double-click router by MAC address (no WinBox: https://mikrotik.com/download/winbox)');
+      console.log('  2. Open WinBox -> Neighbors -> double-click router by MAC address (link-level discovery; also works when the IP is unknown or none is configured). With the shipped defaults intact you can also connect by IP 192.168.88.1 (no WinBox: https://mikrotik.com/download/winbox)');
       console.log('  3. In the owner app: Routers -> Register router -> MikroTik -> download the setup .rsc file');
       console.log('  4. WinBox -> Files: drag wifi-connect-setup.rsc onto the router');
-      console.log('  5. Terminal: /import wifi-connect-setup.rsc  (prepares LAN+SSH, waits for internet, registers, installs agent)');
+      console.log('  5. Terminal: /import wifi-connect-setup.rsc  (keeps shipped/existing LAN+DHCP+WAN, fills in what is missing, enables SSH, waits for internet, registers, installs agent)');
       console.log('  6. Afterwards verify with: wifi-connect-agent verify --site-id=<site-id> --email=<your email>');
 
       errors.push(`SSH failed: ${sshErr}`);

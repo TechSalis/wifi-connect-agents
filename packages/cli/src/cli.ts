@@ -136,7 +136,7 @@ async function cmdDiscover(args: string[]): Promise<void> {
   if (found.length === 0) {
     console.log('   No routers responded. Check: laptop plugged into the router LAN (same subnet),');
     console.log('   router powered on, and no firewall blocking the outbound probes.');
-    console.log('   Factory MikroTik default is 192.168.88.1 — try: wifi-connect-agent discover --network=192.168.88.0/24');
+    console.log('   MikroTik routers normally ship with MikroTik\'s default configuration at 192.168.88.1 — try: wifi-connect-agent discover --network=192.168.88.0/24');
     return;
   }
 
@@ -247,10 +247,13 @@ async function cmdInstall(args: string[]): Promise<void> {
         const ip = await ask(`Enter your router's local IP address [${defaultIp}]: `);
         optionsRouterIp = ip.trim() || defaultIp;
       } else if (vendorType === 'mikrotik') {
-        // Brand-new MikroTik with no IP yet: SSH will fail and the
-        // installer prints the one-step WinBox import instructions.
+        // No router discovered. MikroTik routers normally ship with
+        // MikroTik's default configuration at 192.168.88.1, but SSH is
+        // not enabled by those defaults (and a reset without defaults
+        // may have no IP at all): SSH will fail and the installer
+        // prints the WinBox import instructions.
         optionsRouterIp = '192.168.88.1';
-        console.log('   No router found; will try the default MikroTik address over SSH.');
+        console.log('   No router found; will try the shipped MikroTik default address (192.168.88.1) over SSH.');
       } else {
         console.error('❌ No router discovered and --router-ip not given. Plug this machine into the router LAN or pass --router-ip=<ip>.');
         process.exit(1);
