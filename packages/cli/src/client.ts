@@ -8,8 +8,8 @@ interface SiteResponse {
 
 interface RouterResponse {
   id: string;
-  router_identity: string;
-  display_name: string;
+  router_identifier: string;
+  nickname: string;
   router_type: string;
   status: string;
   last_seen_at: string | null;
@@ -116,11 +116,11 @@ export class WifiConnectClient {
     return (await res.json()) as RouterTypeResponse[];
   }
 
-  async createRegistrationToken(siteId: string, routerType: string, displayName?: string): Promise<TokenResponse> {
+  async createRegistrationToken(siteId: string, routerType: string, nickname?: string): Promise<TokenResponse> {
     const res = await fetch(`${this.apiBase}/v1/owner/routers/bootstrap-script`, {
       method: 'POST',
       headers: this.headers(),
-      body: JSON.stringify({ site_id: siteId, router_type: routerType, display_name: displayName }),
+      body: JSON.stringify({ site_id: siteId, router_type: routerType, nickname }),
     });
     if (!res.ok) throw new Error(`Failed to create registration token: ${res.status}`);
     return (await res.json()) as TokenResponse;

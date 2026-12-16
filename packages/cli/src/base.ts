@@ -16,7 +16,7 @@ export interface InstallContext {
 
 export interface InstallResult {
   success: boolean;
-  routerIdentity?: string;
+  routerIdentifier?: string;
   credentialSecret?: string;
   backupFile?: string;
   firstBootScriptGenerated?: boolean;

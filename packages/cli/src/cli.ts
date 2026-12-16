@@ -356,7 +356,7 @@ async function cmdVerify(args: string[]): Promise<void> {
   const client = new WifiConnectClient(apiKey, 'https://wifi-connect-api-staging.techsalis-co.workers.dev');
   const routers = await client.listRouters(siteId);
   for (const router of routers) {
-    console.log(`${router.router_identity} — ${router.status} — last seen: ${router.last_seen_at ?? 'never'}`);
+    console.log(`${router.router_identifier} — ${router.status} — last seen: ${router.last_seen_at ?? 'never'}`);
   }
 }
 
